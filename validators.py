@@ -1,30 +1,36 @@
-import logging
-
-# Input validation for gaming automation inputs
-def validate_game_input(data: dict) -> bool:
-    """Validates player action data for range and type consistency."""
-    required_fields = ['action_id', 'coordinates', 'intensity']
+def validate_input_config(data):
+    """Validates gaming automation configuration inputs."""
+    required_fields = ['macro_id', 'delay', 'iterations']
     
-    try:
-        # Check for presence of required gaming telemetry keys
-        if not all(field in data for field in required_fields):
-            logging.error(f"missing required telemetry fields: {data.keys()}")
-            return False
-        
-        # Verify coordinates are valid pixel or world space integers
-        x, y = data['coordinates']
-        if not (isinstance(x, int) and isinstance(y, int)):
-            return False
-            
-        # Verify intensity range for automation scripts (0.0 to 1.0)
-        if not (0.0 <= data['intensity'] <= 1.0):
-            return False
-            
-        return True
-    except (KeyError, TypeError, ValueError) as e:
-        logging.error(f"validation failure due to malformed data: {e}")
-        return False
+    # ensure all keys exist
+    if not all(field in data for field in required_fields):
+        return False, "Missing mandatory configuration fields"
 
-def sanitize_input(user_input: str) -> str:
-    """Removes non-alphanumeric chars to prevent injection in gaming consoles."""
-    return ''.join(c for c in user_input if c.isalnum())
+    # type and range validation for macros
+    if not isinstance(data['macro_id'], int) or data['macro_id'] < 0:
+        return False, "macro_id must be a non-negative integer"
+
+    # delay sanity check
+    if not isinstance(data['delay'], (int, float)) or not (0.01 <= data['delay'] <= 60.0):
+        return False, "delay must be a float between 0.01 and 60.0 seconds"
+
+    # iteration count sanity check
+    if not isinstance(data['iterations'], int) or not (1 <= data['iterations'] <= 10000):
+        return False, "iterations must be an integer between 1 and 10000"
+
+    return True, "validation successful"
+
+def process_event_loop(config_queue):
+    """Main processing loop with input sanitization."""
+    while True:
+        task = config_queue.get()
+        if task is None:
+            break
+
+        is_valid, msg = validate_input_config(task)
+        if not is_valid:
+            print(f"Validation error: {msg}")
+            continue
+
+        # proceed with execution logic here
+        print(f"Executing macro {task['macro_id']}...")
