@@ -1,30 +1,32 @@
+import json
 import os
 from typing import Dict, Any
 
-class GameConfig:
-    """Central configuration management for automation-tool-39."""
-    def __init__(self) -> None:
-        self.settings: Dict[str, Any] = {
-            "resolution": (1920, 1080),
-            "fps_limit": 60,
-            "auto_loot": True,
-            "macro_delay": 0.5
-        }
-        self._load_env_overrides()
+DEFAULT_CONFIG = {
+    "window_title": "AutomationTool39",
+    "refresh_rate": 60,
+    "debug_mode": False,
+    "hotkey": "F12"
+}
 
-    def _load_env_overrides(self) -> None:
-        """Apply environment variables to settings if present."""
-        for key in self.settings.keys():
-            env_val = os.getenv(f"GAMETOOL_{key.upper()}")
-            if env_val:
-                self.settings[key] = type(self.settings[key])(env_val)
+def load_config(filepath: str = "config.json") -> Dict[str, Any]:
+    """Loads configuration from JSON file with hardcoded defaults."""
+    config = DEFAULT_CONFIG.copy()
 
-    def get(self, key: str) -> Any:
-        return self.settings.get(key)
+    if not os.path.exists(filepath):
+        return config
 
-    def update(self, key: str, value: Any) -> None:
-        if key in self.settings:
-            self.settings[key] = value
+    try:
+        with open(filepath, "r") as f:
+            user_config = json.load(f)
+            config.update(user_config)
+    except (json.JSONDecodeError, IOError):
+        # Use defaults if file is corrupt or unreadable
+        pass
 
-# Global instance for tool-wide access
-config = GameConfig()
+    return config
+
+def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
+    """Persists current configuration state to disk."""
+    with open(filepath, "w") as f:
+        json.dump(config, f, indent=4)
