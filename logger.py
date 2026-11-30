@@ -1,40 +1,33 @@
 import logging
-from logging.handlers import RotatingFileHandler
+import sys
 import os
 
-def setup_logger(name: str = 'automation-tool-39') -> logging.Logger:
-    """Configures a rotating file logger for gaming automation tasks."""
+def setup_game_logger(name: str) -> logging.Logger:
+    """Configures a robust logger for automation tasks."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if re-initialized
-    if logger.handlers:
-        return logger
+    try:
+        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        
+        # Standard output stream
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
-    # Create logs directory if it doesn't exist
-    log_dir = 'logs'
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
+        # File logging with directory edge case handling
+        log_dir = 'logs'
+        if not os.path.exists(log_dir):
+            os.makedirs(log_dir, exist_ok=True)
+            
+        file_path = os.path.join(log_dir, f'{name}.log')
+        file_handler = logging.FileHandler(file_path)
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
 
-    # Set up rotating file handler (5MB max size, keep 3 backups)
-    log_file = os.path.join(log_dir, f'{name}.log')
-    handler = RotatingFileHandler(
-        log_file, 
-        maxBytes=5 * 1024 * 1024, 
-        backupCount=3
-    )
-    
-    # Define output format
-    formatter = logging.Formatter(
-        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-    )
-    handler.setFormatter(formatter)
-    
-    logger.addHandler(handler)
-    
-    # Add stream handler for console output
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-
+    except (PermissionError, OSError) as e:
+        # Fallback to stderr if file system access fails
+        print(f"Critical: Logger initialization failed: {e}", file=sys.stderr)
+        logger.setLevel(logging.CRITICAL)
+        
     return logger
