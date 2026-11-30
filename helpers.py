@@ -1,34 +1,31 @@
-import time
-import random
-import logging
-from typing import Callable, Any
+import json
+import os
+from typing import Any, Dict, Optional
 
-logger = logging.getLogger(__name__)
+def load_game_data(file_path: str) -> Dict[str, Any]:
+    """Loads and parses JSON game configuration or save data."""
+    if not os.path.exists(file_path):
+        return {}
 
-def random_sleep(min_sec: float = 1.0, max_sec: float = 3.0) -> None:
-    """Inject random delay to mimic human behavior."""
-    time.sleep(random.uniform(min_sec, max_sec))
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-def retry_operation(func: Callable, retries: int = 3, delay: float = 2.0) -> Any:
-    """Execute function with simple retry logic for network stability."""
-    last_ex = None
-    for i in range(retries):
-        try:
-            return func()
-        except Exception as e:
-            last_ex = e
-            logger.warning(f"Attempt {i+1} failed: {e}")
-            time.sleep(delay * (i + 1))
-    raise last_ex
+def save_game_data(file_path: str, data: Dict[str, Any]) -> bool:
+    """Saves serialized game state to a persistent file."""
+    try:
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-def format_currency(value: float) -> str:
-    """Format gaming currency values for console output."""
-    if value >= 1_000_000:
-        return f"{value/1_000_000:.2f}M"
-    if value >= 1_000:
-        return f"{value/1_000:.1f}K"
-    return str(int(value))
+def validate_player_stats(stats: Dict[str, Any], required_keys: list) -> bool:
+    """Verifies existence of required keys in player stats dict."""
+    return all(key in stats for key in required_keys)
 
-def validate_screen_bounds(x: int, y: int, width: int, height: int) -> bool:
-    """Check if coordinates are within defined game window."""
-    return 0 <= x <= width and 0 <= y <= height
+def sanitize_name(name: str) -> str:
+    """Removes special characters from player or entity names."""
+    return "".join(char for char in name if char.isalnum() or char in "_-")
