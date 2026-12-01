@@ -1,33 +1,35 @@
 import logging
-import sys
+from logging.handlers import RotatingFileHandler
 import os
 
-def setup_game_logger(name: str) -> logging.Logger:
-    """Configures a robust logger for automation tasks."""
+# Configuration for automation-tool-39 logs
+LOG_FILE = 'automation.log'
+MAX_BYTES = 5 * 1024 * 1024
+BACKUP_COUNT = 3
+
+def setup_logger(name='automation-tool'):
+    """Initializes rotating file logger for gaming processes."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    try:
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-        
-        # Standard output stream
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+    # Prevent duplicate handlers if setup is called multiple times
+    if not logger.handlers:
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
 
-        # File logging with directory edge case handling
-        log_dir = 'logs'
-        if not os.path.exists(log_dir):
-            os.makedirs(log_dir, exist_ok=True)
-            
-        file_path = os.path.join(log_dir, f'{name}.log')
-        file_handler = logging.FileHandler(file_path)
+        # Rotating file handler to prevent storage saturation
+        file_handler = RotatingFileHandler(
+            LOG_FILE, 
+            maxBytes=MAX_BYTES, 
+            backupCount=BACKUP_COUNT
+        )
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
 
-    except (PermissionError, OSError) as e:
-        # Fallback to stderr if file system access fails
-        print(f"Critical: Logger initialization failed: {e}", file=sys.stderr)
-        logger.setLevel(logging.CRITICAL)
-        
+        # Console output for real-time monitoring
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
+
     return logger
