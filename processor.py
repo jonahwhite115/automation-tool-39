@@ -1,43 +1,39 @@
 import logging
-from typing import List, Dict, Any
 
-logger = logging.getLogger(__name__)
+def validate_game_input(data):
+    """Validates player action dictionary structure and bounds."""
+    required_keys = {'action_id', 'intensity', 'timestamp'}
+    if not isinstance(data, dict) or not required_keys.issubset(data.keys()):
+        return False
+    if not (0 <= data['intensity'] <= 100):
+        return False
+    return True
 
-class GameDataProcessor:
-    """Handles ingestion and normalization of game telemetry."""
-
-    def __init__(self, buffer_size: int = 100):
-        self.buffer: List[Dict[str, Any]] = []
-        self.buffer_size = buffer_size
-
-    def validate_packet(self, packet: Dict[str, Any]) -> bool:
-        """Verify integrity of incoming game data packets."""
-        required_fields = ['player_id', 'action', 'timestamp']
-        return all(field in packet for field in required_fields)
-
-    def process_batch(self, data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Filter and clean batch of game events."""
-        processed = []
-        for item in data:
-            if self.validate_packet(item):
-                item['status'] = 'processed'
-                processed.append(item)
-            else:
-                logger.warning(f"Invalid packet detected: {item}")
-        return processed
-
-    def flush_to_storage(self, data: List[Dict[str, Any]]) -> bool:
-        """Persist processed data to local cache file."""
+def process_game_loop(queue):
+    """Main processing loop with input validation."""
+    logger = logging.getLogger('automation-tool-39')
+    
+    while True:
         try:
-            with open('game_cache.log', 'a') as f:
-                for entry in data:
-                    f.write(str(entry) + '\n')
-            return True
-        except IOError as e:
-            logger.error(f"Storage write failed: {e}")
-            return False
+            payload = queue.get()
+            if payload is None:
+                break
+            
+            if not validate_game_input(payload):
+                logger.warning(f"Invalid input rejected: {payload}")
+                continue
+            
+            # Execution of valid automated game logic
+            logger.info(f"Processing action {payload['action_id']}")
+            
+        except Exception as e:
+            logger.error(f"Unexpected error in loop: {e}")
+            continue
 
-    def run_cleanup(self) -> None:
-        """Memory management for processed event buffers."""
-        self.buffer.clear()
-        logger.info("Processor memory buffers cleared successfully")
+if __name__ == "__main__":
+    # Example usage for automated game processing
+    import queue
+    event_queue = queue.Queue()
+    event_queue.put({'action_id': 101, 'intensity': 50, 'timestamp': 123456})
+    event_queue.put(None)
+    process_game_loop(event_queue)
