@@ -1,36 +1,46 @@
-def validate_input_config(data):
-    """Validates gaming automation configuration inputs."""
-    required_fields = ['macro_id', 'delay', 'iterations']
+import re
+
+class InputValidator:
+    """
+    Validates user input for game automation actions.
+    """
     
-    # ensure all keys exist
-    if not all(field in data for field in required_fields):
-        return False, "Missing mandatory configuration fields"
+    @staticmethod
+    def validate_coordinates(coords: str) -> bool:
+        """
+        Checks if input matches format 'x,y' where x and y are positive integers.
+        """
+        pattern = r'^\d+,\d+$'
+        return bool(re.match(pattern, coords.strip()))
 
-    # type and range validation for macros
-    if not isinstance(data['macro_id'], int) or data['macro_id'] < 0:
-        return False, "macro_id must be a non-negative integer"
+    @staticmethod
+    def validate_interval(value: str) -> bool:
+        """
+        Ensures automation interval is a reasonable positive integer.
+        """
+        try:
+            num = int(value)
+            return 0 < num <= 3600
+        except ValueError:
+            return False
 
-    # delay sanity check
-    if not isinstance(data['delay'], (int, float)) or not (0.01 <= data['delay'] <= 60.0):
-        return False, "delay must be a float between 0.01 and 60.0 seconds"
+    @staticmethod
+    def validate_action_type(action: str) -> bool:
+        """
+        Verifies if the action is a supported game command.
+        """
+        allowed_actions = {'click', 'move', 'drag', 'wait'}
+        return action.lower() in allowed_actions
 
-    # iteration count sanity check
-    if not isinstance(data['iterations'], int) or not (1 <= data['iterations'] <= 10000):
-        return False, "iterations must be an integer between 1 and 10000"
-
-    return True, "validation successful"
-
-def process_event_loop(config_queue):
-    """Main processing loop with input sanitization."""
-    while True:
-        task = config_queue.get()
-        if task is None:
-            break
-
-        is_valid, msg = validate_input_config(task)
-        if not is_valid:
-            print(f"Validation error: {msg}")
-            continue
-
-        # proceed with execution logic here
-        print(f"Executing macro {task['macro_id']}...")
+def run_validation_check(data: dict) -> bool:
+    """
+    Main loop helper to process input validation rules.
+    """
+    v = InputValidator()
+    if not v.validate_action_type(data.get('action', '')):
+        return False
+    if not v.validate_coordinates(data.get('coords', '0,0')):
+        return False
+    if not v.validate_interval(data.get('delay', '1')):
+        return False
+    return True
