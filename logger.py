@@ -2,34 +2,32 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 
-# Configuration for automation-tool-39 logs
-LOG_FILE = 'automation.log'
-MAX_BYTES = 5 * 1024 * 1024
-BACKUP_COUNT = 3
-
-def setup_logger(name='automation-tool'):
-    """Initializes rotating file logger for gaming processes."""
+def setup_logger(name: str = 'automation-tool', log_file: str = 'app.log'):
+    """Initializes a rotating file logger for the automation tool."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if setup is called multiple times
+    # Prevent duplicate handlers if re-initialized
     if not logger.handlers:
         formatter = logging.Formatter(
             '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
         )
 
-        # Rotating file handler to prevent storage saturation
-        file_handler = RotatingFileHandler(
-            LOG_FILE, 
-            maxBytes=MAX_BYTES, 
-            backupCount=BACKUP_COUNT
+        # Rotate files at 5MB, keep 3 backups
+        handler = RotatingFileHandler(
+            log_file,
+            maxBytes=5*1024*1024,
+            backupCount=3
         )
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
+        handler.setFormatter(formatter)
+        logger.addHandler(handler)
 
-        # Console output for real-time monitoring
+        # Also output to console for easier debugging
         console_handler = logging.StreamHandler()
         console_handler.setFormatter(formatter)
         logger.addHandler(console_handler)
 
     return logger
+
+# Global logger instance for the tool
+logger = setup_logger()
