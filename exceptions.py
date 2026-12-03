@@ -1,28 +1,25 @@
+from typing import Optional
+
 class AutomationError(Exception):
-    """Base exception class for all automation-tool-39 errors."""
+    """Base exception class for automation-tool-39."""
+    def __init__(self, message: str, code: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.code = code
+
+class GameSessionError(AutomationError):
+    """Raised when the game process becomes unresponsive."""
     pass
 
-class GameProcessError(AutomationError):
-    """Raised when the target game process is unreachable."""
-    def __init__(self, message: str, pid: int) -> None:
-        self.pid = pid
-        super().__init__(f"{message} (PID: {pid})")
-
-class MemoryAccessError(AutomationError):
-    """Raised when memory read or write operations fail."""
-    def __init__(self, address: int, reason: str) -> None:
-        self.address = address
-        super().__init__(f"Access denied at {hex(address)}: {reason}")
+class InputInjectionError(AutomationError):
+    """Raised when mouse or keyboard hooks fail."""
+    pass
 
 class ConfigurationError(AutomationError):
-    """Raised when tool configuration files are invalid."""
-    def __init__(self, setting: str, detail: str) -> None:
-        self.setting = setting
-        super().__init__(f"Invalid config '{setting}': {detail}")
+    """Raised when JSON settings file is malformed."""
+    pass
 
-class ScriptExecutionError(AutomationError):
-    """Raised when a game script fails to execute."""
-    def __init__(self, script_name: str, exit_code: int) -> None:
-        self.script_name = script_name
-        self.exit_code = exit_code
-        super().__init__(f"Script '{script_name}' failed with code {exit_code}")
+class ResourceNotFoundError(AutomationError):
+    """Raised when a required image or UI element is missing."""
+    def __init__(self, element_name: str) -> None:
+        message = f"Required UI resource '{element_name}' could not be located."
+        super().__init__(message, code=404)
