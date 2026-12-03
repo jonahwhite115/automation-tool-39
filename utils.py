@@ -1,34 +1,31 @@
-import time
-import functools
-import logging
+import json
+import os
+from typing import Any, Dict
 
-logger = logging.getLogger(__name__)
+def load_game_data(file_path: str) -> Dict[str, Any]:
+    """Loads and parses game state from json."""
+    if not os.path.exists(file_path):
+        return {}
+    
+    try:
+        with open(file_path, 'r') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-def retry_network_operation(max_retries=3, delay=2, backoff=2):
-    """
-    Decorator for retrying network operations with exponential backoff.
-    """
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            current_delay = delay
-            for attempt in range(1, max_retries + 1):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError) as e:
-                    if attempt == max_retries:
-                        logger.error(f"Final attempt {attempt} failed: {e}")
-                        raise
-                    
-                    logger.warning(f"Attempt {attempt} failed, retrying in {current_delay}s...")
-                    time.sleep(current_delay)
-                    current_delay *= backoff
-            return None
-        return wrapper
-    return decorator
+def save_game_data(data: Dict[str, Any], file_path: str) -> bool:
+    """Persists game dictionary to local storage."""
+    try:
+        with open(file_path, 'w') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-@retry_network_operation(max_retries=3)
-def fetch_game_data(endpoint):
-    # Simulate network call
-    print(f"Fetching data from {endpoint}")
-    raise ConnectionError("Server unreachable")
+def sanitize_player_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
+    """Enforces data bounds for numeric stats."""
+    sanitized = stats.copy()
+    for key, value in sanitized.items():
+        if isinstance(value, (int, float)):
+            sanitized[key] = max(0, min(value, 9999))
+    return sanitized
