@@ -1,31 +1,49 @@
-import json
-import os
-from typing import Any, Dict, Optional
+import time
+from typing import List, Dict, Optional
 
-def load_game_data(file_path: str) -> Dict[str, Any]:
-    """Loads and parses JSON game configuration or save data."""
-    if not os.path.exists(file_path):
-        return {}
+def calculate_macro_timing(actions: List[str], delay: float = 0.5) -> List[Dict[str, float]]:
+    """
+    Calculate execution timestamps for a sequence of gaming macros.
 
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+    Args:
+        actions: List of macro action names.
+        delay: Seconds between each action.
 
-def save_game_data(file_path: str, data: Dict[str, Any]) -> bool:
-    """Saves serialized game state to a persistent file."""
-    try:
-        with open(file_path, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=4)
-        return True
-    except IOError:
-        return False
+    Returns:
+        A list of dictionaries containing action name and execution offset.
+    """
+    schedule: List[Dict[str, float]] = []
+    for index, action in enumerate(actions):
+        schedule.append({
+            "action": action,
+            "offset": index * delay
+        })
+    return schedule
 
-def validate_player_stats(stats: Dict[str, Any], required_keys: list) -> bool:
-    """Verifies existence of required keys in player stats dict."""
-    return all(key in stats for key in required_keys)
+def format_player_stats(stats: Dict[str, int]) -> str:
+    """
+    Convert raw player statistics into a display-ready string.
 
-def sanitize_name(name: str) -> str:
-    """Removes special characters from player or entity names."""
-    return "".join(char for char in name if char.isalnum() or char in "_-")
+    Args:
+        stats: Dictionary of attribute names and integer values.
+
+    Returns:
+        Formatted string representing the stats.
+    """
+    formatted: List[str] = [f"{k.capitalize()}: {v}" for k, v in stats.items()]
+    return " | ".join(formatted)
+
+def get_session_duration(start_time: float) -> str:
+    """
+    Determine elapsed time since session start.
+
+    Args:
+        start_time: Unix timestamp of session start.
+
+    Returns:
+        Human-readable duration string.
+    """
+    duration: int = int(time.time() - start_time)
+    minutes: int = duration // 60
+    seconds: int = duration % 60
+    return f"{minutes}m {seconds}s"
