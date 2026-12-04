@@ -1,38 +1,36 @@
-import time
 import logging
-from typing import List
+from validators import validate_game_input
 
-# Configure logging for automation process
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger('automation-tool-39')
 
-class GameAutomationEngine:
-    def __init__(self, target_window: str):
-        self.target_window = target_window
-        self.is_active = False
-
-    def scan_environment(self) -> List[dict]:
-        # Simulated environment polling for game state
-        logger.info(f"scanning {self.target_window} for game entities")
-        return [{"id": 1, "status": "idle"}]
-
-    def execute_routine(self, task: str) -> bool:
+def process_game_data(raw_data):
+    """Main processing loop for incoming game telemetry."""
+    while True:
         try:
-            logger.info(f"executing routine: {task}")
-            time.sleep(0.5)
-            return True
+            user_input = input('Enter command: ')
+            if user_input.lower() in ['exit', 'quit']:
+                break
+
+            # Validate input against expected format
+            is_valid, error = validate_game_input(user_input)
+            
+            if not is_valid:
+                logger.warning(f'Invalid input detected: {error}')
+                continue
+
+            # Proceed with processing valid telemetry
+            process_event(user_input)
+            logger.info('Processing successful')
+            
+        except KeyboardInterrupt:
+            break
         except Exception as e:
-            logger.error(f"routine execution failed: {e}")
-            return False
+            logger.error(f'Unexpected error in loop: {e}')
 
-    def run_cycle(self):
-        self.is_active = True
-        while self.is_active:
-            entities = self.scan_environment()
-            if entities:
-                self.execute_routine("collect_resources")
-            time.sleep(2)
+def process_event(data):
+    """Internal logic for state updates."""
+    print(f'Applying: {data}')
 
-if __name__ == "__main__":
-    engine = GameAutomationEngine(target_window="game_client_01")
-    # engine.run_cycle() # disabled for safety
+if __name__ == '__main__':
+    process_game_data({})
