@@ -1,49 +1,35 @@
-import time
-from typing import List, Dict, Optional
+import json
+import os
+from typing import Any, Dict
 
-def calculate_macro_timing(actions: List[str], delay: float = 0.5) -> List[Dict[str, float]]:
-    """
-    Calculate execution timestamps for a sequence of gaming macros.
+DEFAULT_CONFIG = {
+    "window_width": 1920,
+    "window_height": 1080,
+    "max_fps": 60,
+    "auto_login": False,
+    "region": "us-east"
+}
 
-    Args:
-        actions: List of macro action names.
-        delay: Seconds between each action.
+def load_config(file_path: str = "config.json") -> Dict[str, Any]:
+    """Loads configuration from disk with fallback to defaults."""
+    config = DEFAULT_CONFIG.copy()
+    
+    if not os.path.exists(file_path):
+        return config
 
-    Returns:
-        A list of dictionaries containing action name and execution offset.
-    """
-    schedule: List[Dict[str, float]] = []
-    for index, action in enumerate(actions):
-        schedule.append({
-            "action": action,
-            "offset": index * delay
-        })
-    return schedule
+    try:
+        with open(file_path, 'r') as f:
+            user_data = json.load(f)
+            config.update(user_data)
+    except (json.JSONDecodeError, IOError):
+        pass
 
-def format_player_stats(stats: Dict[str, int]) -> str:
-    """
-    Convert raw player statistics into a display-ready string.
+    return config
 
-    Args:
-        stats: Dictionary of attribute names and integer values.
-
-    Returns:
-        Formatted string representing the stats.
-    """
-    formatted: List[str] = [f"{k.capitalize()}: {v}" for k, v in stats.items()]
-    return " | ".join(formatted)
-
-def get_session_duration(start_time: float) -> str:
-    """
-    Determine elapsed time since session start.
-
-    Args:
-        start_time: Unix timestamp of session start.
-
-    Returns:
-        Human-readable duration string.
-    """
-    duration: int = int(time.time() - start_time)
-    minutes: int = duration // 60
-    seconds: int = duration % 60
-    return f"{minutes}m {seconds}s"
+def save_config(config: Dict[str, Any], file_path: str = "config.json") -> None:
+    """Persists current configuration dictionary to disk."""
+    try:
+        with open(file_path, 'w') as f:
+            json.dump(config, f, indent=4)
+    except IOError:
+        pass
