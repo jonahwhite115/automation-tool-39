@@ -1,33 +1,33 @@
 import logging
-from logging.handlers import RotatingFileHandler
-import os
+import sys
+from pathlib import Path
 
-def setup_logger(name: str = 'automation-tool', log_file: str = 'app.log'):
-    """Initializes a rotating file logger for the automation tool."""
+def setup_logger(name: str, log_dir: str = 'logs') -> logging.Logger:
+    """Configures a standardized logger for automation-tool-39."""
+    path = Path(log_dir)
+    path.mkdir(exist_ok=True)
+
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if re-initialized
-    if not logger.handlers:
-        formatter = logging.Formatter(
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-        )
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
 
-        # Rotate files at 5MB, keep 3 backups
-        handler = RotatingFileHandler(
-            log_file,
-            maxBytes=5*1024*1024,
-            backupCount=3
-        )
-        handler.setFormatter(formatter)
-        logger.addHandler(handler)
+    # Console output
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
 
-        # Also output to console for easier debugging
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+    # File output
+    file_path = path / f"{name}.log"
+    file_handler = logging.FileHandler(file_path)
+    file_handler.setFormatter(formatter)
+    logger.addHandler(file_handler)
 
     return logger
 
-# Global logger instance for the tool
-logger = setup_logger()
+def format_game_event(player_id: str, event_type: str, metadata: dict) -> str:
+    """Formats gaming events for consistent logging."""
+    meta_str = ', '.join([f"{k}={v}" for k, v in metadata.items()])
+    return f"Player: {player_id} | Event: {event_type} | Data: [{meta_str}]"
