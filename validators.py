@@ -1,46 +1,28 @@
-import re
+from typing import Any, Dict, Optional
 
-class InputValidator:
-    """
-    Validates user input for game automation actions.
-    """
-    
-    @staticmethod
-    def validate_coordinates(coords: str) -> bool:
-        """
-        Checks if input matches format 'x,y' where x and y are positive integers.
-        """
-        pattern = r'^\d+,\d+$'
-        return bool(re.match(pattern, coords.strip()))
-
-    @staticmethod
-    def validate_interval(value: str) -> bool:
-        """
-        Ensures automation interval is a reasonable positive integer.
-        """
-        try:
-            num = int(value)
-            return 0 < num <= 3600
-        except ValueError:
-            return False
-
-    @staticmethod
-    def validate_action_type(action: str) -> bool:
-        """
-        Verifies if the action is a supported game command.
-        """
-        allowed_actions = {'click', 'move', 'drag', 'wait'}
-        return action.lower() in allowed_actions
-
-def run_validation_check(data: dict) -> bool:
-    """
-    Main loop helper to process input validation rules.
-    """
-    v = InputValidator()
-    if not v.validate_action_type(data.get('action', '')):
+def validate_game_state(data: Dict[str, Any]) -> bool:
+    """Validates player state structure for automation-tool-39."""
+    required_fields = ['player_id', 'session_id', 'timestamp', 'metrics']
+    if not all(field in data for field in required_fields):
         return False
-    if not v.validate_coordinates(data.get('coords', '0,0')):
+
+    if not isinstance(data.get('metrics'), dict):
         return False
-    if not v.validate_interval(data.get('delay', '1')):
-        return False
+
     return True
+
+def sanitize_game_metrics(metrics: Dict[str, Any]) -> Dict[str, float]:
+    """Ensures all numerical metrics are valid floats."""
+    cleaned = {}
+    for key, value in metrics.items():
+        try:
+            cleaned[key] = float(value)
+        except (ValueError, TypeError):
+            continue
+    return cleaned
+
+def check_session_integrity(session_id: Optional[str]) -> bool:
+    """Verifies session identifier formatting requirements."""
+    if not session_id or len(session_id) < 8:
+        return False
+    return session_id.isalnum()
