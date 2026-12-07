@@ -1,31 +1,23 @@
-import json
-import os
-from typing import Any, Dict
+import time
+from typing import List, Optional, Union
 
-def load_game_data(file_path: str) -> Dict[str, Any]:
-    """Loads and parses game state from json."""
-    if not os.path.exists(file_path):
-        return {}
-    
-    try:
-        with open(file_path, 'r') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+def format_player_stats(name: str, score: int, level: Optional[int] = None) -> str:
+    """Format raw game stats into a display string."""
+    level_str = f" (Lvl {level})" if level else ""
+    return f"Player: {name} | Score: {score}{level_str}"
 
-def save_game_data(data: Dict[str, Any], file_path: str) -> bool:
-    """Persists game dictionary to local storage."""
-    try:
-        with open(file_path, 'w') as f:
-            json.dump(data, f, indent=4)
-        return True
-    except IOError:
-        return False
+def calculate_experience_gain(base_xp: float, multiplier: float) -> int:
+    """Calculate total experience points with multiplier.\"""
+    return int(base_xp * multiplier)
 
-def sanitize_player_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
-    """Enforces data bounds for numeric stats."""
-    sanitized = stats.copy()
-    for key, value in sanitized.items():
-        if isinstance(value, (int, float)):
-            sanitized[key] = max(0, min(value, 9999))
-    return sanitized
+def get_session_duration(start_time: float) -> float:
+    """Return elapsed time in seconds since start_time."""
+    return time.time() - start_time
+
+def filter_active_sessions(sessions: List[dict], min_score: int) -> List[dict]:
+    """Return sessions exceeding the minimum score threshold."""
+    return [s for s in sessions if s.get('score', 0) >= min_score]
+
+def normalize_input(value: Union[str, int]) -> str:
+    """Convert various input types to standard string format."""
+    return str(value).strip().lower()
