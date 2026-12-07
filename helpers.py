@@ -1,35 +1,34 @@
-import json
+import logging
 import os
-from typing import Any, Dict
+from typing import Optional
 
-DEFAULT_CONFIG = {
-    "window_width": 1920,
-    "window_height": 1080,
-    "max_fps": 60,
-    "auto_login": False,
-    "region": "us-east"
-}
+logger = logging.getLogger('automation-tool-39')
 
-def load_config(file_path: str = "config.json") -> Dict[str, Any]:
-    """Loads configuration from disk with fallback to defaults."""
-    config = DEFAULT_CONFIG.copy()
-    
-    if not os.path.exists(file_path):
-        return config
+def get_env_variable(key: str, default: Optional[str] = None) -> str:
+    """Retrieve environment variables with fallback safety."""
+    value = os.getenv(key, default)
+    if value is None:
+        logger.warning(f"Environment variable {key} not found.")
+        return ""
+    return value
 
-    try:
-        with open(file_path, 'r') as f:
-            user_data = json.load(f)
-            config.update(user_data)
-    except (json.JSONDecodeError, IOError):
-        pass
+def validate_path(path: str) -> bool:
+    """Ensure provided path exists for game assets."""
+    return os.path.exists(path) and os.access(path, os.R_OK)
 
-    return config
+def format_log_entry(msg: str, level: str = "INFO") -> str:
+    """Standardize log message formatting for console output."""
+    return f"[{level.upper()}] | automation-tool-39 | {msg}"
 
-def save_config(config: Dict[str, Any], file_path: str = "config.json") -> None:
-    """Persists current configuration dictionary to disk."""
-    try:
-        with open(file_path, 'w') as f:
-            json.dump(config, f, indent=4)
-    except IOError:
-        pass
+def clean_temp_directory(temp_path: str) -> None:
+    """Remove stale assets from the temporary game cache."""
+    if not validate_path(temp_path):
+        return
+
+    for filename in os.listdir(temp_path):
+        file_path = os.path.join(temp_path, filename)
+        try:
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+        except OSError as e:
+            logger.error(f"Cleanup failed for {file_path}: {e}")
