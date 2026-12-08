@@ -1,39 +1,41 @@
 import logging
 
-def validate_game_input(data):
-    """Validates player action dictionary structure and bounds."""
-    required_keys = {'action_id', 'intensity', 'timestamp'}
-    if not isinstance(data, dict) or not required_keys.issubset(data.keys()):
-        return False
-    if not (0 <= data['intensity'] <= 100):
-        return False
-    return True
+def validate_game_input(user_input: str) -> bool:
+    """Ensures input string matches expected game command format."""
+    valid_commands = ['start', 'stop', 'pause', 'resume', 'status']
+    return user_input.strip().lower() in valid_commands
 
-def process_game_loop(queue):
-    """Main processing loop with input validation."""
+def run_processing_loop(command_queue):
+    """
+    Main loop for handling automated gaming commands.
+    Validates input before processing to prevent execution errors.
+    """
+    logging.basicConfig(level=logging.INFO)
     logger = logging.getLogger('automation-tool-39')
-    
+
     while True:
         try:
-            payload = queue.get()
-            if payload is None:
+            raw_input = command_queue.get()
+            if raw_input is None:
                 break
-            
-            if not validate_game_input(payload):
-                logger.warning(f"Invalid input rejected: {payload}")
-                continue
-            
-            # Execution of valid automated game logic
-            logger.info(f"Processing action {payload['action_id']}")
-            
-        except Exception as e:
-            logger.error(f"Unexpected error in loop: {e}")
-            continue
 
-if __name__ == "__main__":
-    # Example usage for automated game processing
-    import queue
-    event_queue = queue.Queue()
-    event_queue.put({'action_id': 101, 'intensity': 50, 'timestamp': 123456})
-    event_queue.put(None)
-    process_game_loop(event_queue)
+            # Apply input validation before processing
+            if not validate_game_input(raw_input):
+                logger.warning(f"Discarding malformed command: {raw_input}")
+                continue
+
+            logger.info(f"Executing valid command: {raw_input}")
+            # Execution logic placeholder for niche gaming tasks
+
+        except Exception as e:
+            logger.error(f"Critical loop error: {e}")
+            break
+
+if __name__ == '__main__':
+    # Example usage with a mock queue
+    from queue import Queue
+    q = Queue()
+    q.put('start')
+    q.put('invalid_cmd')
+    q.put(None)
+    run_processing_loop(q)
