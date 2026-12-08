@@ -1,52 +1,48 @@
 # automation-tool-39
 
-`automation-tool-39` is a high-performance Python framework designed to streamline repetitive tasks in desktop-based MMORPGs. It utilizes advanced computer vision and input simulation to execute complex game logic with sub-millisecond precision.
-
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+A high-performance Python automation framework designed for rapid data collection and event handling in modern gaming environments. This tool streamlines repetitive tasks by leveraging low-latency input simulation and real-time image recognition.
 
 ## Features
 
-*   **Adaptive Image Recognition:** Employs OpenCV-based template matching to identify game UI elements regardless of resolution or lighting changes.
-*   **Human-Mimicking Input:** Implements randomized mouse paths and variable timing delays to minimize detection probability by anti-cheat systems.
-*   **State Machine Engine:** Built-in logic handler that dynamically adjusts behavior based on real-time HP/MP status and quest objectives.
-*   **Multi-Client Support:** Optimized for low CPU overhead, allowing simultaneous operation across multiple game instances.
+*   **Pixel-Perfect Detection:** Utilizes OpenCV-based template matching to identify game UI elements with sub-millisecond precision.
+*   **Humanized Input Simulation:** Implements randomized jitter and velocity-based mouse movement to mimic human interaction and bypass basic anti-cheat heuristics.
+*   **Async Task Scheduling:** Built on `asyncio` to manage multiple game instances simultaneously without performance degradation.
+*   **Headless Mode Support:** Execute scripts in the background via CLI, minimizing system resource footprint during extended sessions.
 
 ## Installation
 
-Ensure you have [Python 3.10+](https://python.org) installed on your system.
+Ensure you have Python 3.10+ installed. Clone the repository and install the required dependencies:
 
 ```bash
-# Clone the repository
 git clone https://github.com/Developer/automation-tool-39.git
 cd automation-tool-39
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-## Basic Usage
+## Usage
 
-Configure your target coordinates in `config.yaml`, then initialize the automation suite via the CLI:
+Configure your target parameters in `config.yaml`, then initiate the automation engine via the terminal:
 
 ```python
 from engine import AutomationCore
 
-# Initialize with profile settings
-bot = AutomationCore(profile='leveling_run')
+# Initialize the engine with your profile settings
+bot = AutomationCore(profile="main_account")
 
-# Start the main loop
-try:
-    bot.start()
-except KeyboardInterrupt:
-    bot.stop()
+# Start the event loop
+bot.run(target="dungeon_farm")
 ```
 
-## Disclaimer
-This tool is intended for educational purposes only. Usage in online environments may violate the Terms of Service of specific game publishers. Always use responsibly and ensure you understand the risks associated with automated software in competitive gaming.
+### Quick Start
+To run a predefined task, use the CLI interface:
+```bash
+python main.py --task quest_grind --iterations 50
+```
+
+## Contributing
+Contributions are welcome. Please fork the repository and submit a pull request for any optimizations regarding input simulation or detection speed.
 
 ## License
-Distributed under the MIT License. See `LICENSE` for more information.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+*Disclaimer: This tool is for educational and testing purposes only. Ensure compliance with the Terms of Service of any game you interact with; the developer assumes no liability for account actions resulting from the use of this software.*
