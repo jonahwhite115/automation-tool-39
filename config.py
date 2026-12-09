@@ -1,30 +1,28 @@
+import json
 import os
-from typing import Dict, Any, Optional
+from typing import Any, Dict
 
-class Config:
-    """Handles configuration loading for automation-tool-39."""
+DEFAULT_CONFIG = {
+    "fps_limit": 144,
+    "auto_clicker": False,
+    "log_level": "INFO",
+    "window_mode": "borderless"
+}
 
-    def __init__(self, env: str = "production") -> None:
-        self.env: str = env
-        self.settings: Dict[str, Any] = self._load_defaults()
+def load_config(filepath: str = "config.json") -> Dict[str, Any]:
+    """Loads config from file or returns defaults."""
+    if not os.path.exists(filepath):
+        return DEFAULT_CONFIG
 
-    def _load_defaults(self) -> Dict[str, Any]:
-        """Returns default gaming automation parameters."""
-        return {
-            "polling_rate": 0.5,
-            "max_retries": 3,
-            "headless": True,
-            "api_key": os.getenv("GAME_API_KEY", "default_key")
-        }
+    try:
+        with open(filepath, "r") as f:
+            user_config = json.load(f)
+            # Merge with defaults to ensure all keys exist
+            return {**DEFAULT_CONFIG, **user_config}
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG
 
-    def get(self, key: str, default: Optional[Any] = None) -> Any:
-        """Retrieves a setting by key with an optional fallback."""
-        return self.settings.get(key, default)
-
-    def update(self, key: str, value: Any) -> None:
-        """Updates a specific configuration setting."""
-        self.settings[key] = value
-
-def load_config(env: str = "development") -> Config:
-    """Factory function for creating a Config instance."""
-    return Config(env=env)
+def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
+    """Saves current configuration to disk."""
+    with open(filepath, "w") as f:
+        json.dump(config, f, indent=4)
