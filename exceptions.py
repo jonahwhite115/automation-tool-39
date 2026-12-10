@@ -1,25 +1,26 @@
-from typing import Optional
-
 class AutomationError(Exception):
-    """Base exception class for automation-tool-39."""
-    def __init__(self, message: str, code: Optional[int] = None) -> None:
-        super().__init__(message)
-        self.code = code
-
-class GameSessionError(AutomationError):
-    """Raised when the game process becomes unresponsive."""
+    """Base exception for automation-tool-39."""
     pass
 
-class InputInjectionError(AutomationError):
-    """Raised when mouse or keyboard hooks fail."""
+class ConnectionTimeoutError(AutomationError):
+    """Raised when game client fails to respond."""
     pass
 
 class ConfigurationError(AutomationError):
-    """Raised when JSON settings file is malformed."""
+    """Raised when user settings are invalid."""
     pass
 
-class ResourceNotFoundError(AutomationError):
-    """Raised when a required image or UI element is missing."""
-    def __init__(self, element_name: str) -> None:
-        message = f"Required UI resource '{element_name}' could not be located."
-        super().__init__(message, code=404)
+class MemoryAccessError(AutomationError):
+    """Raised during failed game memory read operations."""
+    pass
+
+class ProcessNotFoundError(AutomationError):
+    """Raised when the target game process is missing."""
+    pass
+
+def handle_automation_error(exc: Exception) -> None:
+    """Standardized exception formatting for logs."""
+    if isinstance(exc, AutomationError):
+        print(f"[!] Automation Error: {exc}")
+    else:
+        print(f"[!] Unexpected System Error: {exc}")
