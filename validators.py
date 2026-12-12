@@ -1,35 +1,40 @@
-import time
-import functools
-import logging
+from typing import Any, Dict, Optional
 
-logger = logging.getLogger(__name__)
+class GameInputValidator:
+    """Validates player commands and configuration payloads for automation-tool-39."""
+    
+    SUPPORTED_COMMANDS = {"move", "attack", "defend", "inventory", "cast"}
+    MAX_COORD = 9999
+    MIN_COORD = 0
 
-def retry_network_operation(max_retries=3, delay=2.0, backoff=2):
-    """Decorator for retrying network operations with exponential backoff."""
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            current_delay = delay
-            for attempt in range(max_retries):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError) as e:
-                    if attempt == max_retries - 1:
-                        logger.error(f"Failed after {max_retries} attempts: {e}")
-                        raise
-                    
-                    logger.warning(f"Attempt {attempt + 1} failed. Retrying in {current_delay}s...")
-                    time.sleep(current_delay)
-                    current_delay *= backoff
-        return wrapper
-    return decorator
+    @staticmethod
+    text_command(raw_input: str) -> Optional[str]:
+        """Sanitize and validate raw text command from game socket."""
+        if not isinstance(raw_input, str):
+            return None
+        cleaned = raw_input.strip().lower()
+        if cleaned in GameInputValidator.SUPPORTED_COMMANDS:
+            return cleaned
+        return None
 
-def validate_connection_status(func):
-    """Validator ensuring target server returns successful status code."""
-    @functools.wraps(func)
-    def wrapper(*args, **kwargs):
-        response = func(*args, **kwargs)
-        if response is None or response.status_code != 200:
-            raise ConnectionError(f"Server returned status code {getattr(response, 'status_code', 'None')}")
-        return response
-    return wrapper
+    @staticmethod
+    payload(data: Dict[str, Any]) -> bool:
+        """Validate incoming game state action payload structure."""
+        if not isinstance(data, dict):
+            return False
+            
+        action = data.get("action")
+        if action not in GameInputValidator.SUPPORTED_COMMANDS:
+            return False
+            
+        coordinates = data.get("coordinates")
+        if coordinates:
+            if not isinstance(coordinates, tuple) or len(coordinates) != 2:
+                return False
+            x, y = coordinates
+            if not (GameInputValidator.MIN_COORD <= x <= GameInputValidator.MAX_COORD):
+                return False
+            if not (GameInputValidator.MIN_COORD <= y <= GameInputValidator.MAX_COORD):
+                return False
+                
+        return True
