@@ -1,35 +1,39 @@
 import logging
 import os
-from pathlib import Path
 from typing import Optional
 
-# Configure application logging for automation-tool-39
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger('automation-tool-39')
 
-def ensure_directory(path: str) -> bool:
-    """Verify directory existence or create it."""
-    try:
-        p = Path(path)
-        p.mkdir(parents=True, exist_ok=True)
-        return True
-    except OSError as e:
-        logger.error(f"Failed to create directory {path}: {e}")
-        return False
+def get_env_var(key: str, default: Optional[str] = None) -> str:
+    """Fetch environment variables with fallback."""
+    value = os.getenv(key, default)
+    if value is None:
+        logger.warning(f"Environment variable {key} not found, using default.")
+        return ""
+    return value
 
-def get_env_variable(key: str, default: Optional[str] = None) -> str:
-    """Fetch environment variable with fallback."""
-    return os.getenv(key, default or "")
+def validate_path(path: str) -> bool:
+    """Verify file system path existence for game assets."""
+    return os.path.exists(path) and os.access(path, os.R_OK)
 
 def sanitize_filename(name: str) -> str:
-    """Remove illegal characters from gaming asset names."""
-    illegal_chars = '<>:"/\\|?*'
-    for char in illegal_chars:
-        name = name.replace(char, '_')
-    return name.strip()
+    """Clean string to prevent filesystem errors."""
+    return "".join(c for c in name if c.isalnum() or c in (' ', '.', '_')).strip()
 
-def log_event(message: str, level: str = 'info') -> None:
-    """Standardized logging utility for tool events."""
-    levels = {'info': logging.INFO, 'error': logging.ERROR, 'debug': logging.DEBUG}
-    target_level = levels.get(level.lower(), logging.INFO)
-    logger.log(target_level, message)
+def format_log_message(msg: str, level: str = 'INFO') -> str:
+    """Standardize log formatting across the tool."""
+    return f"[{level.upper()}] {msg}"
+
+def cleanup_temp_files(directory: str) -> int:
+    """Remove temporary build files to save space."""
+    count = 0
+    if not os.path.exists(directory):
+        return count
+    
+    for item in os.listdir(directory):
+        item_path = os.path.join(directory, item)
+        if os.path.isfile(item_path) and item.endswith('.tmp'):
+            os.remove(item_path)
+            count += 1
+    return count
