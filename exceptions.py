@@ -1,26 +1,21 @@
-class AutomationError(Exception):
-    """Base exception for automation-tool-39."""
+"""Custom exceptions for network operations and retry logic in automation-tool-39."""
+
+class NetworkError(Exception):
+    """Base exception raised for network-related failures during gaming automation."""
     pass
 
-class ConnectionTimeoutError(AutomationError):
-    """Raised when game client fails to respond."""
+class RateLimitError(NetworkError):
+    """Raised when the remote server indicates a rate limit has been reached."""
+    def __init__(self, message: str, retry_after: int = 5):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+class ConnectionTimeoutError(NetworkError):
+    """Raised when a network operation exceeds the allowed time limit."""
     pass
 
-class ConfigurationError(AutomationError):
-    """Raised when user settings are invalid."""
-    pass
-
-class MemoryAccessError(AutomationError):
-    """Raised during failed game memory read operations."""
-    pass
-
-class ProcessNotFoundError(AutomationError):
-    """Raised when the target game process is missing."""
-    pass
-
-def handle_automation_error(exc: Exception) -> None:
-    """Standardized exception formatting for logs."""
-    if isinstance(exc, AutomationError):
-        print(f"[!] Automation Error: {exc}")
-    else:
-        print(f"[!] Unexpected System Error: {exc}")
+class MaxRetriesExceededError(NetworkError):
+    """Raised when all retry attempts for a network operation have failed."""
+    def __init__(self, message: str, attempts: int):
+        super().__init__(message)
+        self.attempts = attempts
