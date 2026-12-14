@@ -1,46 +1,41 @@
 import json
 import os
-from typing import Any, Dict
 
 DEFAULT_CONFIG = {
-    "fps_limit": 60,
-    "auto_loot": True,
-    "sensitivity": 1.5,
-    "keybinds": {
-        "jump": "space",
-        "attack": "left_click"
-    }
+    "resolution": [1920, 1080],
+    "fps_cap": 60,
+    "vsync": True,
+    "audio_volume": 80,
+    "macro_delay_ms": 50,
+    "overlay_enabled": False
 }
 
-class ConfigLoader:
-    """Handles loading and merging of automation tool settings."""
+class ConfigurationError(Exception):
+    """Raised when configuration loading or parsing fails."""
+    pass
+
+def load_configuration(file_path: str = "config.json") -> dict:
+    """Load game automation config from disk, falling back to defaults."""
+    config = DEFAULT_CONFIG.copy()
     
-    def __init__(self, file_path: str = "config.json"):
-        self.file_path = file_path
-        self.settings = DEFAULT_CONFIG.copy()
-        self.load()
+    if not os.path.exists(file_path):
+        save_configuration(config, file_path)
+        return config
+        
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            user_data = json.load(f)
+            if isinstance(user_data, dict):
+                config.update(user_data)
+    except (json.JSONDecodeError, OSError) as e:
+        raise ConfigurationError(f"Failed to load config from {file_path}: {e}")
+        
+    return config
 
-    def load(self) -> None:
-        """Loads config from disk if exists, otherwise saves defaults."""
-        if not os.path.exists(self.file_path):
-            self._save_defaults()
-            return
-
-        try:
-            with open(self.file_path, "r") as f:
-                user_config = json.load(f)
-                self.settings.update(user_config)
-        except (json.JSONDecodeError, IOError):
-            print(f"Warning: Failed to read {self.file_path}, using defaults.")
-
-    def _save_defaults(self) -> None:
-        """Writes default configuration to the specified path."""
-        try:
-            with open(self.file_path, "w") as f:
-                json.dump(self.settings, f, indent=4)
-        except IOError as e:
-            print(f"Error writing config: {e}")
-
-    def get(self, key: str, default: Any = None) -> Any:
-        """Access config values with optional fallback."""
-        return self.settings.get(key, default)
+def save_configuration(config: dict, file_path: str = "config.json") -> None:
+    """Save current configuration dictionary to disk."""
+    try:
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(config, f, indent=4)
+    except OSError as e:
+        raise ConfigurationError(f"Failed to save config to {file_path}: {e}")
