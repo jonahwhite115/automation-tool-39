@@ -1,40 +1,38 @@
-from typing import Any, Dict, Optional
+import re
 
-class GameInputValidator:
-    """Validates player commands and configuration payloads for automation-tool-39."""
+class ValidationError(Exception):
+    """Custom exception for input validation failures in gaming automation."""
+    pass
+
+def validate_game_input(data: dict) -> bool:
+    """
+    Validates core input structure for automation tasks.
+    Ensures 'action' and 'delay' fields meet constraints.
+    """
+    required_keys = {'action', 'delay'}
     
-    SUPPORTED_COMMANDS = {"move", "attack", "defend", "inventory", "cast"}
-    MAX_COORD = 9999
-    MIN_COORD = 0
+    # Check for missing keys
+    if not all(key in data for key in required_keys):
+        raise ValidationError(f"Missing required input keys: {required_keys - data.keys()}")
 
-    @staticmethod
-    text_command(raw_input: str) -> Optional[str]:
-        """Sanitize and validate raw text command from game socket."""
-        if not isinstance(raw_input, str):
-            return None
-        cleaned = raw_input.strip().lower()
-        if cleaned in GameInputValidator.SUPPORTED_COMMANDS:
-            return cleaned
-        return None
+    # Validate action pattern (alphanumeric underscore)
+    if not re.match(r"^[a-z0-9_]+$", data['action']):
+        raise ValidationError(f"Invalid action identifier: {data['action']}")
 
-    @staticmethod
-    payload(data: Dict[str, Any]) -> bool:
-        """Validate incoming game state action payload structure."""
-        if not isinstance(data, dict):
-            return False
-            
-        action = data.get("action")
-        if action not in GameInputValidator.SUPPORTED_COMMANDS:
-            return False
-            
-        coordinates = data.get("coordinates")
-        if coordinates:
-            if not isinstance(coordinates, tuple) or len(coordinates) != 2:
-                return False
-            x, y = coordinates
-            if not (GameInputValidator.MIN_COORD <= x <= GameInputValidator.MAX_COORD):
-                return False
-            if not (GameInputValidator.MIN_COORD <= y <= GameInputValidator.MAX_COORD):
-                return False
-                
-        return True
+    # Validate delay constraints
+    if not isinstance(data['delay'], (int, float)) or not (0 < data['delay'] <= 60):
+        raise ValidationError("Delay must be a float/int between 0 and 60 seconds")
+
+    return True
+
+def process_safe_input(raw_data: dict):
+    """
+    Main wrapper to validate input before processing tasks.
+    """
+    try:
+        if validate_game_input(raw_data):
+            return True
+    except ValidationError as e:
+        # Log validation failure logic would go here
+        return False
+    return False
