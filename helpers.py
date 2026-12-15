@@ -1,34 +1,31 @@
-import logging
+import json
 import os
-from typing import Optional
+from typing import Dict, Any
 
-logger = logging.getLogger('automation-tool-39')
+DEFAULT_CONFIG = {
+    "resolution": "1920x1080",
+    "frame_rate": 60,
+    "auto_clicker": False,
+    "save_path": "./logs"
+}
 
-def get_env_variable(key: str, default: Optional[str] = None) -> str:
-    """Retrieve environment variables with fallback safety."""
-    value = os.getenv(key, default)
-    if value is None:
-        logger.warning(f"Environment variable {key} not found.")
-        return ""
-    return value
+def load_config(file_path: str) -> Dict[str, Any]:
+    """Loads config from JSON file with fallback to defaults."""
+    config = DEFAULT_CONFIG.copy()
+    
+    if not os.path.exists(file_path):
+        return config
 
-def validate_path(path: str) -> bool:
-    """Ensure provided path exists for game assets."""
-    return os.path.exists(path) and os.access(path, os.R_OK)
+    try:
+        with open(file_path, 'r') as f:
+            user_data = json.load(f)
+            config.update(user_data)
+    except (json.JSONDecodeError, IOError):
+        pass
+        
+    return config
 
-def format_log_entry(msg: str, level: str = "INFO") -> str:
-    """Standardize log message formatting for console output."""
-    return f"[{level.upper()}] | automation-tool-39 | {msg}"
-
-def clean_temp_directory(temp_path: str) -> None:
-    """Remove stale assets from the temporary game cache."""
-    if not validate_path(temp_path):
-        return
-
-    for filename in os.listdir(temp_path):
-        file_path = os.path.join(temp_path, filename)
-        try:
-            if os.path.isfile(file_path):
-                os.remove(file_path)
-        except OSError as e:
-            logger.error(f"Cleanup failed for {file_path}: {e}")
+def save_config(file_path: str, config: Dict[str, Any]) -> None:
+    """Saves current configuration state to disk."""
+    with open(file_path, 'w') as f:
+        json.dump(config, f, indent=4)
