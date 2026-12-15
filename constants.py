@@ -1,35 +1,33 @@
-from typing import Dict, Final
+"""Constants and configuration defaults for automation-tool-39."""
 
-# gaming data structure constants for automation-tool-39
-MAX_RETRY_ATTEMPTS: Final[int] = 3
-DEFAULT_TIMEOUT: Final[float] = 30.0
+from typing import Dict, Final, List
 
-# mapping of game platform internal codes
-PLATFORM_MAP: Final[Dict[str, str]] = {
-    'STEAM': 'steam_v1',
-    'EPIC': 'epic_games_launcher',
-    'GOG': 'gog_galaxy',
-    'BATTLENET': 'blizzard_launcher'
+VERSION: Final[str] = "1.0.4"
+DEFAULT_TIMEOUT: Final[int] = 30
+MAX_RETRIES: Final[int] = 3
+
+SUPPORTED_RESOLUTIONS: Final[List[str]] = [
+    "1920x1080",
+    "2560x1440",
+    "3840x2160"
+]
+
+GAME_PROFILES: Final[Dict[str, Dict[str, any]]] = {
+    "mmorpg_default": {
+        "scan_interval_ms": 100,
+        "auto_loot": True,
+        "combat_assist": True,
+    },
+    "fps_tracker": {
+        "scan_interval_ms": 16,
+        "auto_loot": False,
+        "combat_assist": False,
+    }
 }
 
-# status codes for automation state machine
-STATUS_CODES: Final[Dict[int, str]] = {
-    100: 'INITIALIZING',
-    200: 'SYNCING',
-    201: 'PROCESSING',
-    400: 'ERROR_AUTH',
-    404: 'ERROR_NOT_FOUND',
-    500: 'ERROR_CRITICAL'
+ERROR_CODES: Final[Dict[str, int]] = {
+    "SUCCESS": 0,
+    "ERR_WINDOW_NOT_FOUND": 1001,
+    "ERR_PIXEL_MISMATCH": 1002,
+    "ERR_TIMEOUT": 1003,
 }
-
-# performance settings for resource management
-MEMORY_LIMIT_MB: Final[int] = 1024
-CPU_CORE_AFFINITY: Final[int] = 2
-
-def get_platform_id(platform_name: str) -> str:
-    """Retrieve internal ID for a given platform name."""
-    return PLATFORM_MAP.get(platform_name.upper(), 'unknown')
-
-def is_success(code: int) -> bool:
-    """Validate if automation status indicates successful completion."""
-    return 200 <= code < 300
