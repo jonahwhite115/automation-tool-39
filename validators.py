@@ -1,38 +1,39 @@
-import re
+from typing import List, Optional
 
-class ValidationError(Exception):
-    """Custom exception for input validation failures in gaming automation."""
-    pass
+def validate_game_config(settings: dict) -> bool:
+    """Validate gaming environment configuration settings.
 
-def validate_game_input(data: dict) -> bool:
+    Args:
+        settings: Dictionary containing game launch parameters.
+
+    Returns:
+        bool: True if configuration is valid, False otherwise.
     """
-    Validates core input structure for automation tasks.
-    Ensures 'action' and 'delay' fields meet constraints.
+    required_keys: List[str] = ['resolution', 'fps_limit', 'render_api']
+    return all(key in settings for key in required_keys)
+
+def sanitize_input_string(user_input: Optional[str]) -> str:
+    """Clean user-provided gaming strings to prevent injection.
+
+    Args:
+        user_input: The raw string from the user interface.
+
+    Returns:
+        str: A cleaned and stripped string ready for engine use.
     """
-    required_keys = {'action', 'delay'}
-    
-    # Check for missing keys
-    if not all(key in data for key in required_keys):
-        raise ValidationError(f"Missing required input keys: {required_keys - data.keys()}")
+    if not user_input:
+        return ""
+    return str(user_input).strip().replace(";", "")
 
-    # Validate action pattern (alphanumeric underscore)
-    if not re.match(r"^[a-z0-9_]+$", data['action']):
-        raise ValidationError(f"Invalid action identifier: {data['action']}")
+def check_resource_bounds(value: int, min_val: int, max_val: int) -> int:
+    """Clamp numeric values within defined hardware boundaries.
 
-    # Validate delay constraints
-    if not isinstance(data['delay'], (int, float)) or not (0 < data['delay'] <= 60):
-        raise ValidationError("Delay must be a float/int between 0 and 60 seconds")
+    Args:
+        value: Current setting value to check.
+        min_val: Absolute minimum allowed.
+        max_val: Absolute maximum allowed.
 
-    return True
-
-def process_safe_input(raw_data: dict):
+    Returns:
+        int: The clamped value within range.
     """
-    Main wrapper to validate input before processing tasks.
-    """
-    try:
-        if validate_game_input(raw_data):
-            return True
-    except ValidationError as e:
-        # Log validation failure logic would go here
-        return False
-    return False
+    return max(min_val, min(value, max_val))
