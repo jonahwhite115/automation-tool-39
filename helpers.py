@@ -1,29 +1,36 @@
-import time
 import random
-from typing import Any, Callable, Optional
+import time
+from typing import Tuple
 
-def sleep_random(min_sec: float = 1.0, max_sec: float = 3.0) -> None:
-    """Adds jitter to automation timing to simulate human behavior."""
-    time.sleep(random.uniform(min_sec, max_sec))
+def calculate_relative_point(base: Tuple[int, int], offset: Tuple[int, int]) -> Tuple[int, int]:
+    """Calculates target coordinates using a base position and an offset."""
+    return (base[0] + offset[0], base[1] + offset[1])
 
-def retry_operation(func: Callable, retries: int = 3, delay: float = 1.0) -> Optional[Any]:
-    """Executes a function with simple retry logic for network stability."""
-    last_exception = None
-    for i in range(retries):
-        try:
-            return func()
-        except Exception as e:
-            last_exception = e
-            time.sleep(delay * (i + 1))
-    print(f"Operation failed after {retries} attempts: {last_exception}")
-    return None
+def color_match_with_tolerance(color1: Tuple[int, int, int], color2: Tuple[int, int, int], tolerance: int = 15) -> bool:
+    """Compares two RGB colors within a given threshold for game state detection."""
+    return all(abs(color1[i] - color2[i]) <= tolerance for i in range(3))
 
-def format_coordinates(x: int, y: int) -> dict:
-    """Normalizes coordinate data for game grid interactions."""
-    return {"x": int(x), "y": int(y), "timestamp": time.time()}
+def sleep_with_jitter(base_seconds: float, variance: float = 0.15) -> None:
+    """Applies a randomized delay to mimic human behavior in automation."""
+    min_val = base_seconds * (1 - variance)
+    max_val = base_seconds * (1 + variance)
+    time.sleep(random.uniform(min_val, max_val))
 
-def validate_game_state(state: Any, required_keys: list) -> bool:
-    """Verifies that the current game state contains necessary telemetry keys."""
-    if not isinstance(state, dict):
-        return False
-    return all(key in state for key in required_keys)
+def get_capture_region(center_x: int, center_y: int, radius: int) -> Tuple[int, int, int, int]:
+    """Generates a bounding box region for localized screen processing."""
+    left = max(0, center_x - radius)
+    top = max(0, center_y - radius)
+    width = radius * 2
+    height = radius * 2
+    return (left, top, width, height)
+
+def clamp_to_screen(x: int, y: int, width: int, height: int) -> Tuple[int, int]:
+    """Ensures mouse coordinates remain within the valid game window area."""
+    clamped_x = max(0, min(x, width - 1))
+    clamped_y = max(0, min(y, height - 1))
+    return (clamped_x, clamped_y)
+
+def generate_random_click_point(rect: Tuple[int, int, int, int]) -> Tuple[int, int]:
+    """Provides a random coordinate within a UI element's bounding box."""
+    x, y, w, h = rect
+    return (random.randint(x, x + w), random.randint(y, y + h))
