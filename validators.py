@@ -1,39 +1,36 @@
-from typing import List, Optional
+import logging
 
-def validate_game_config(settings: dict) -> bool:
-    """Validate gaming environment configuration settings.
-
-    Args:
-        settings: Dictionary containing game launch parameters.
-
-    Returns:
-        bool: True if configuration is valid, False otherwise.
+# Input validation for gaming automation inputs
+def validate_game_input(data: dict) -> bool:
     """
-    required_keys: List[str] = ['resolution', 'fps_limit', 'render_api']
-    return all(key in settings for key in required_keys)
-
-def sanitize_input_string(user_input: Optional[str]) -> str:
-    """Clean user-provided gaming strings to prevent injection.
-
-    Args:
-        user_input: The raw string from the user interface.
-
-    Returns:
-        str: A cleaned and stripped string ready for engine use.
+    Ensures user provided inputs for coordinates and delay exist 
+    and are within reasonable bounds for the automation tool.
     """
-    if not user_input:
-        return ""
-    return str(user_input).strip().replace(";", "")
+    required_fields = ['x', 'y', 'delay']
+    
+    try:
+        # Check for missing keys
+        if not all(key in data for key in required_fields):
+            logging.error("Missing required input parameters")
+            return False
 
-def check_resource_bounds(value: int, min_val: int, max_val: int) -> int:
-    """Clamp numeric values within defined hardware boundaries.
+        # Validate coordinate constraints
+        if not (0 <= data['x'] <= 3840 and 0 <= data['y'] <= 2160):
+            logging.error("Coordinates out of screen bounds")
+            return False
 
-    Args:
-        value: Current setting value to check.
-        min_val: Absolute minimum allowed.
-        max_val: Absolute maximum allowed.
+        # Validate timing constraint
+        if not (0.1 <= data['delay'] <= 60.0):
+            logging.error("Delay value outside permissible range")
+            return False
 
-    Returns:
-        int: The clamped value within range.
+        return True
+    except (TypeError, ValueError) as e:
+        logging.error(f"Data validation error: {e}")
+        return False
+
+def sanitize_input_string(value: str) -> str:
     """
-    return max(min_val, min(value, max_val))
+    Removes potentially malicious characters from input strings.
+    """
+    return ''.join(char for char in value if char.isalnum())
