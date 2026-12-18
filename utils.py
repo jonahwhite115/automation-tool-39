@@ -1,39 +1,34 @@
-import logging
-import os
-from typing import Optional
+import json
+from typing import Dict, Any, List
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('automation-tool-39')
+def load_game_config(filepath: str) -> Dict[str, Any]:
+    """Load and parse gaming configuration from JSON file."""
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            config = json.load(f)
+        return config
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Invalid configuration format: {e}")
 
-def get_env_var(key: str, default: Optional[str] = None) -> str:
-    """Fetch environment variables with fallback."""
-    value = os.getenv(key, default)
-    if value is None:
-        logger.warning(f"Environment variable {key} not found, using default.")
-        return ""
-    return value
-
-def validate_path(path: str) -> bool:
-    """Verify file system path existence for game assets."""
-    return os.path.exists(path) and os.access(path, os.R_OK)
-
-def sanitize_filename(name: str) -> str:
-    """Clean string to prevent filesystem errors."""
-    return "".join(c for c in name if c.isalnum() or c in (' ', '.', '_')).strip()
-
-def format_log_message(msg: str, level: str = 'INFO') -> str:
-    """Standardize log formatting across the tool."""
-    return f"[{level.upper()}] {msg}"
-
-def cleanup_temp_files(directory: str) -> int:
-    """Remove temporary build files to save space."""
-    count = 0
-    if not os.path.exists(directory):
-        return count
+def normalize_player_scores(raw_scores: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Normalize player scores and stats for the automation pipeline."""
+    normalized = []
+    for entry in raw_scores:
+        player_id = entry.get('id')
+        score = entry.get('score', 0)
+        if not player_id:
+            continue
+        
+        normalized.append({
+            'player_id': str(player_id),
+            'score': max(0, int(score)),
+            'active': bool(entry.get('active', True))
+        })
     
-    for item in os.listdir(directory):
-        item_path = os.path.join(directory, item)
-        if os.path.isfile(item_path) and item.endswith('.tmp'):
-            os.remove(item_path)
-            count += 1
-    return count
+    return sorted(normalized, key=lambda x: x['score'], reverse=True)
+
+def filter_high_performers(scores: List[Dict[str, Any]], threshold: int = 1000) -> List[Dict[str, Any]]:
+    """Filter players exceeding the specified performance threshold."""
+    return [player for player in scores if player.get('score', 0) >= threshold]
