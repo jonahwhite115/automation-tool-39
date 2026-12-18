@@ -1,48 +1,39 @@
+import time
 import logging
-from typing import Dict, Any, Optional
+from functools import wraps
 
-# Configure logger for automation-tool-39
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("automation-tool-39")
 
-class GameActionHandler:
-    """Handles execution of game input sequences and state updates."""
-
-    def __init__(self, session_id: str) -> None:
-        self.session_id: str = session_id
-        self.is_active: bool = False
-
-    def process_input(self, data: Dict[str, Any]) -> Optional[bool]:
-        """
-        Parses raw input dictionaries and executes game commands.
-
-        Args:
-            data: Input data containing action type and metadata.
-
-        Returns:
-            Success status of the execution or None if invalid.
-        """
-        if not data or 'action' not in data:
-            logger.error("Invalid input received: missing action key")
+def retry_network_operation(max_retries=3, delay=2.0, backoff=2.0):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            current_delay = delay
+            for attempt in range(1, max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except (ConnectionError, TimeoutError, IOError) as e:
+                    if attempt == max_retries:
+                        logger.error(f"Failed {func.__name__} after {max_retries} attempts: {e}")
+                        raise
+                    logger.warning(f"Retrying {func.__name__} (attempt {attempt}/{max_retries}) in {current_delay}s due to: {e}")
+                    time.sleep(current_delay)
+                    current_delay *= backoff
             return None
+        return wrapper
+    return decorator
 
-        action = data['action']
-        logger.info(f"Processing action '{action}' for session {self.session_id}")
-
-        try:
-            return self._execute_command(action, data.get('payload', {}))
-        except Exception as e:
-            logger.error(f"Execution failed: {str(e)}")
-            return False
-
-    def _execute_command(self, action: str, payload: Dict[str, Any]) -> bool:
-        """Internal execution logic for game commands."""
-        # Logic to interface with game API engine
-        self.is_active = True
-        return True
-
-    def get_status(self) -> Dict[str, Any]:
-        """Returns current handler status metrics."""
-        return {
-            "session": self.session_id,
-            "active": self.is_active
+class NetworkHandler:
+    @retry_network_operation(max_retries=3, delay=1.5)
+    def fetch_game_server_status(self, endpoint: str) -> dict:
+        import urllib.request
+        import json
+        
+        req = urllib.request.Request(
+            endpoint,
+            headers={"User-Agent": "AutomationTool39-GamingClient"}
         }
+        with urllib.request.urlopen(req, timeout=5) as response:
+            if response.status == 200:
+                return json.loads(response.read().decode("utf-8"))
+            raise ConnectionError(f"Unexpected status code: {response.status}")
