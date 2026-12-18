@@ -1,36 +1,37 @@
-import random
 import time
-from typing import Tuple
+import random
+import pyautogui
 
-def calculate_relative_point(base: Tuple[int, int], offset: Tuple[int, int]) -> Tuple[int, int]:
-    """Calculates target coordinates using a base position and an offset."""
-    return (base[0] + offset[0], base[1] + offset[1])
+def sleep_random(min_sec=1.0, max_sec=3.0):
+    """Wait for a random duration to simulate human input."""
+    time.sleep(random.uniform(min_sec, max_sec))
 
-def color_match_with_tolerance(color1: Tuple[int, int, int], color2: Tuple[int, int, int], tolerance: int = 15) -> bool:
-    """Compares two RGB colors within a given threshold for game state detection."""
-    return all(abs(color1[i] - color2[i]) <= tolerance for i in range(3))
+def click_element(x, y, confidence=0.8):
+    """Perform a mouse click at specific coordinates."""
+    pyautogui.click(x, y)
+    sleep_random(0.5, 1.2)
 
-def sleep_with_jitter(base_seconds: float, variance: float = 0.15) -> None:
-    """Applies a randomized delay to mimic human behavior in automation."""
-    min_val = base_seconds * (1 - variance)
-    max_val = base_seconds * (1 + variance)
-    time.sleep(random.uniform(min_val, max_val))
+def get_screen_center():
+    """Calculate the center of the primary display."""
+    width, height = pyautogui.size()
+    return width // 2, height // 2
 
-def get_capture_region(center_x: int, center_y: int, radius: int) -> Tuple[int, int, int, int]:
-    """Generates a bounding box region for localized screen processing."""
-    left = max(0, center_x - radius)
-    top = max(0, center_y - radius)
-    width = radius * 2
-    height = radius * 2
-    return (left, top, width, height)
+def type_chat_message(message, delay=0.1):
+    """Type a message into the game chat box."""
+    pyautogui.press('enter')
+    sleep_random(0.2, 0.4)
+    pyautogui.write(message, interval=delay)
+    pyautogui.press('enter')
 
-def clamp_to_screen(x: int, y: int, width: int, height: int) -> Tuple[int, int]:
-    """Ensures mouse coordinates remain within the valid game window area."""
-    clamped_x = max(0, min(x, width - 1))
-    clamped_y = max(0, min(y, height - 1))
-    return (clamped_x, clamped_y)
+def take_screenshot_region(region):
+    """Capture a portion of the screen for analysis."""
+    return pyautogui.screenshot(region=region)
 
-def generate_random_click_point(rect: Tuple[int, int, int, int]) -> Tuple[int, int]:
-    """Provides a random coordinate within a UI element's bounding box."""
-    x, y, w, h = rect
-    return (random.randint(x, x + w), random.randint(y, y + h))
+def wait_for_pixel_color(x, y, target_color, timeout=10):
+    """Poll screen until a specific pixel color matches."""
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        if pyautogui.pixel(x, y) == target_color:
+            return True
+        time.sleep(0.5)
+    return False
