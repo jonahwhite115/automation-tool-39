@@ -1,21 +1,33 @@
-"""Custom exceptions for network operations and retry logic in automation-tool-39."""
-
-class NetworkError(Exception):
-    """Base exception raised for network-related failures during gaming automation."""
+class AutomationError(Exception):
+    """Base exception for the automation tool."""
     pass
 
-class RateLimitError(NetworkError):
-    """Raised when the remote server indicates a rate limit has been reached."""
-    def __init__(self, message: str, retry_after: int = 5):
-        super().__init__(message)
-        self.retry_after = retry_after
-
-class ConnectionTimeoutError(NetworkError):
-    """Raised when a network operation exceeds the allowed time limit."""
+class GameProcessError(AutomationError):
+    """Raised when the game process is unreachable."""
     pass
 
-class MaxRetriesExceededError(NetworkError):
-    """Raised when all retry attempts for a network operation have failed."""
-    def __init__(self, message: str, attempts: int):
-        super().__init__(message)
-        self.attempts = attempts
+class ConfigurationError(AutomationError):
+    """Raised when required config settings are missing."""
+    pass
+
+class InputInjectionError(AutomationError):
+    """Raised when keyboard or mouse input fails."""
+    pass
+
+def handle_automation_exception(e: Exception):
+    """Log and identify specific error types for recovery."""
+    if isinstance(e, GameProcessError):
+        print(f"Critical: Game process lost: {e}")
+    elif isinstance(e, ConfigurationError):
+        print(f"Warning: Invalid configuration provided: {e}")
+    elif isinstance(e, InputInjectionError):
+        print(f"Error: Failed to simulate inputs: {e}")
+    else:
+        print(f"Unexpected system error occurred: {e}")
+
+if __name__ == '__main__':
+    # Validation of exception types
+    try:
+        raise GameProcessError("Game client not found")
+    except AutomationError as err:
+        handle_automation_exception(err)
