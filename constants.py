@@ -1,32 +1,41 @@
 import os
 
-# Gaming automation configuration defaults
-APP_NAME = 'automation-tool-39'
+# Configuration constants for automation-tool-39 (gaming niche)
 
-# Directories for resource and data storage
+APP_NAME = "automation-tool-39"
+VERSION = "1.0.0"
+
+# Default screen capture resolution
+DEFAULT_SCREEN_WIDTH = 1920
+DEFAULT_SCREEN_HEIGHT = 1080
+
+# Timing and polling intervals (in seconds)
+DEFAULT_POLL_INTERVAL = 0.5
+ACTION_TIMEOUT = 10.0
+RETRY_DELAY = 1.0
+MAX_RETRIES = 3
+
+# Color thresholds for pixel matching (RGB)
+PIXEL_MATCH_TOLERANCE = 10
+COLOR_ACCENT = (255, 204, 0)
+COLOR_BACKGROUND = (24, 24, 24)
+
+# File paths and directories
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = os.path.join(BASE_DIR, 'logs')
-DATA_DIR = os.path.join(BASE_DIR, 'data')
+LOGS_DIR = os.path.join(BASE_DIR, "logs")
+ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+CONFIG_FILE = os.path.join(BASE_DIR, "settings.json")
 
-# Timing constraints for automation loops
-RETRY_DELAY_SECONDS = 5
-TIMEOUT_DEFAULT = 30
+# Game state identifiers
+STATE_IDLE = "idle"
+STATE_RUNNING = "running"
+STATE_PAUSED = "paused"
+STATE_ERROR = "error"
 
-# Thresholds for resource monitoring
-CPU_USAGE_THRESHOLD = 85.0
-MEMORY_USAGE_THRESHOLD = 90.0
-
-# Supported gaming client paths
-CLIENT_CONFIG_PATH = os.path.join(DATA_DIR, 'client_settings.json')
-SCREENSHOT_PATH = os.path.join(DATA_DIR, 'captures')
-
-# User-agent identification
-HTTP_HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-    'Content-Type': 'application/json'
+# Keybind mappings
+DEFAULT_HOTKEYS = {
+    "start": "f1",
+    "pause": "f2",
+    "stop": "f3",
+    "screenshot": "f4"
 }
-
-# Operation status codes
-STATUS_SUCCESS = 0
-STATUS_FAILURE = 1
-STATUS_RETRY = 2
