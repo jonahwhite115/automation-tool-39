@@ -1,30 +1,35 @@
+import json
 import os
-from pathlib import Path
+from typing import Any, Dict
 
-BASE_DIR = Path(__file__).resolve().parent
-ASSETS_DIR = BASE_DIR / "assets"
-LOGS_DIR = BASE_DIR / "logs"
+DEFAULT_CONFIG = {
+    "fps_limit": 60,
+    "auto_loot": True,
+    "hotkey": "F1",
+    "debug_mode": False
+}
 
-class GamingConfig:
-    def __init__(self):
-        self.screen_width = int(os.getenv("GAME_WIDTH", 1920))
-        self.screen_height = int(os.getenv("GAME_HEIGHT", 1080))
-        self.fps_limit = int(os.getenv("GAME_FPS", 60))
-        self.debug_mode = os.getenv("GAME_DEBUG", "False").lower() == "true"
-        self.macro_delay = float(os.getenv("MACRO_DELAY", 0.1))
-        self._ensure_directories()
+def load_config(filepath: str = "config.json") -> Dict[str, Any]:
+    """Loads configuration from file or returns defaults."""
+    config = DEFAULT_CONFIG.copy()
+    
+    if not os.path.exists(filepath):
+        _save_defaults(filepath, config)
+        return config
 
-    def _ensure_directories(self) -> None:
-        ASSETS_DIR.mkdir(exist_ok=True)
-        LOGS_DIR.mkdir(exist_ok=True)
+    try:
+        with open(filepath, "r") as f:
+            user_config = json.load(f)
+            config.update(user_config)
+    except (json.JSONDecodeError, IOError):
+        pass
+        
+    return config
 
-    def to_dict(self) -> dict:
-        return {
-            "screen_width": self.screen_width,
-            "screen_height": self.screen_height,
-            "fps_limit": self.fps_limit,
-            "debug_mode": self.debug_mode,
-            "macro_delay": self.macro_delay,
-        }
-
-config = GamingConfig()
+def _save_defaults(filepath: str, config: Dict[str, Any]) -> None:
+    """Writes default configuration to disk."""
+    try:
+        with open(filepath, "w") as f:
+            json.dump(config, f, indent=4)
+    except IOError:
+        pass
