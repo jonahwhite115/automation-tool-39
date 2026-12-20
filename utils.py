@@ -1,34 +1,31 @@
-import json
-from typing import Dict, Any, List
+import time
+import functools
+import logging
 
-def load_game_config(filepath: str) -> Dict[str, Any]:
-    """Load and parse gaming configuration from JSON file."""
-    try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            config = json.load(f)
-        return config
-    except FileNotFoundError:
-        return {}
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid configuration format: {e}")
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger('automation-tool-39')
 
-def normalize_player_scores(raw_scores: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Normalize player scores and stats for the automation pipeline."""
-    normalized = []
-    for entry in raw_scores:
-        player_id = entry.get('id')
-        score = entry.get('score', 0)
-        if not player_id:
-            continue
-        
-        normalized.append({
-            'player_id': str(player_id),
-            'score': max(0, int(score)),
-            'active': bool(entry.get('active', True))
-        })
-    
-    return sorted(normalized, key=lambda x: x['score'], reverse=True)
+def retry_network_operation(max_retries=3, delay=2.0, backoff=2.0):
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            current_delay = delay
+            for attempt in range(1, max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except (ConnectionError, TimeoutError) as e:
+                    if attempt == max_retries:
+                        logger.error(f'Operation {func.__name__} failed after {max_retries} attempts.')
+                        raise e
+                    logger.warning(f'Attempt {attempt} failed for {func.__name__}: {e}. Retrying in {current_delay}s...')
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return None
+        return wrapper
+    return decorator
 
-def filter_high_performers(scores: List[Dict[str, Any]], threshold: int = 1000) -> List[Dict[str, Any]]:
-    """Filter players exceeding the specified performance threshold."""
-    return [player for player in scores if player.get('score', 0) >= threshold]
+@retry_network_operation(max_retries=3, delay=1.0)
+def fetch_game_server_status(endpoint_url):
+    import urllib.request
+    with urllib.request.urlopen(endpoint_url, timeout=5) as response:
+        return response.status == 200
