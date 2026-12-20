@@ -1,32 +1,29 @@
 import time
 import random
-import pyautogui
+from typing import Any, Callable
 
-def sleep_random(min_sec=1.0, max_sec=3.0):
-    """Pauses execution for a randomized duration."""
-    duration = random.uniform(min_sec, max_sec)
-    time.sleep(duration)
+def retry_operation(func: Callable, retries: int = 3, delay: float = 1.0) -> Any:
+    """Execute function with simple linear backoff for gaming API calls."""
+    last_ex = None
+    for i in range(retries):
+        try:
+            return func()
+        except Exception as e:
+            last_ex = e
+            time.sleep(delay * (i + 1))
+    raise last_ex
 
-def click_at(x, y, confidence=0.8):
-    """Performs a click at specific screen coordinates."""
-    pyautogui.click(x, y)
-    sleep_random(0.5, 1.2)
+def generate_jittered_delay(base: float, variance: float = 0.2) -> float:
+    """Humanize wait times to avoid automated behavior detection."""
+    factor = 1 + random.uniform(-variance, variance)
+    return base * factor
 
-def find_and_click(image_path, confidence=0.8):
-    """Locates image on screen and clicks center if found."""
-    location = pyautogui.locateOnScreen(image_path, confidence=confidence)
-    if location:
-        center = pyautogui.center(location)
-        pyautogui.click(center)
-        return True
-    return False
+def format_game_coords(x: int, y: int) -> dict:
+    """Standardize screen coordinate formatting for input emulation."""
+    return {"x": int(x), "y": int(y), "timestamp": time.time()}
 
-def is_pixel_color(x, y, expected_rgb, tolerance=10):
-    """Checks if pixel matches expected color with tolerance."""
-    pixel = pyautogui.pixel(x, y)
-    return all(abs(a - b) <= tolerance for a, b in zip(pixel, expected_rgb))
-
-def log_game_action(action_name):
-    """Simple timestamped logger for game loop events."""
-    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{timestamp}] ACTION: {action_name}")
+def validate_response(data: Any, keys: list) -> bool:
+    """Verify essential gaming data packets contain required keys."""
+    if not isinstance(data, dict):
+        return False
+    return all(key in data for key in keys)
