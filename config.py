@@ -1,35 +1,31 @@
 import json
 import os
-from typing import Any, Dict
+from typing import Dict, Any
 
 DEFAULT_CONFIG = {
-    "fps_limit": 60,
-    "auto_loot": True,
-    "hotkey": "F1",
+    "resolution": "1920x1080",
+    "frame_rate_cap": 60,
+    "auto_save_interval": 300,
     "debug_mode": False
 }
 
 def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    """Loads configuration from file or returns defaults."""
-    config = DEFAULT_CONFIG.copy()
-    
+    """Loads configuration from disk or returns defaults."""
     if not os.path.exists(filepath):
-        _save_defaults(filepath, config)
-        return config
+        return DEFAULT_CONFIG.copy()
 
     try:
         with open(filepath, "r") as f:
             user_config = json.load(f)
-            config.update(user_config)
-    except (json.JSONDecodeError, IOError):
-        pass
         
-    return config
+        # Merge user config with defaults
+        config = DEFAULT_CONFIG.copy()
+        config.update(user_config)
+        return config
+    except (json.JSONDecodeError, IOError):
+        return DEFAULT_CONFIG.copy()
 
-def _save_defaults(filepath: str, config: Dict[str, Any]) -> None:
-    """Writes default configuration to disk."""
-    try:
-        with open(filepath, "w") as f:
-            json.dump(config, f, indent=4)
-    except IOError:
-        pass
+def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
+    """Persists current configuration state to disk."""
+    with open(filepath, "w") as f:
+        json.dump(config, f, indent=4)
