@@ -1,29 +1,42 @@
-import time
-import random
-from typing import Any, Callable
+import json
+import os
 
-def retry_operation(func: Callable, retries: int = 3, delay: float = 1.0) -> Any:
-    """Execute function with simple linear backoff for gaming API calls."""
-    last_ex = None
-    for i in range(retries):
-        try:
-            return func()
-        except Exception as e:
-            last_ex = e
-            time.sleep(delay * (i + 1))
-    raise last_ex
+DEFAULT_CONFIG = {
+    "resolution": "1920x1080",
+    "fullscreen": True,
+    "vsync": False,
+    "audio_volume": 80,
+    "fov": 90.0
+}
 
-def generate_jittered_delay(base: float, variance: float = 0.2) -> float:
-    """Humanize wait times to avoid automated behavior detection."""
-    factor = 1 + random.uniform(-variance, variance)
-    return base * factor
+def load_game_config(file_path):
+    """Loads game configuration from a JSON file, falling back to defaults."""
+    if not os.path.exists(file_path):
+        save_game_config(file_path, DEFAULT_CONFIG)
+        return DEFAULT_CONFIG.copy()
+        
+    try:
+        with open(file_path, 'r') as f:
+            data = json.load(f)
+            # Ensure all default keys are present
+            config = DEFAULT_CONFIG.copy()
+            config.update(data)
+            return config
+    except (json.JSONDecodeError, IOError):
+        # Fallback to defaults on corruption or read error
+        return DEFAULT_CONFIG.copy()
 
-def format_game_coords(x: int, y: int) -> dict:
-    """Standardize screen coordinate formatting for input emulation."""
-    return {"x": int(x), "y": int(y), "timestamp": time.time()}
+def save_game_config(file_path, config_data):
+    """Saves the current game configuration dictionary to disk safely."""
+    os.makedirs(os.path.dirname(file_path), exist_ok=True)
+    with open(file_path, 'w') as f:
+        json.dump(config_data, f, indent=4)
 
-def validate_response(data: Any, keys: list) -> bool:
-    """Verify essential gaming data packets contain required keys."""
-    if not isinstance(data, dict):
-        return False
-    return all(key in data for key in keys)
+def format_player_stats(username, score, kd_ratio):
+    """Formats player telemetry data for HUD overlay or logging."""
+    clean_username = username.strip()[:24]
+    return {
+        "player": clean_username,
+        "score": max(0, int(score)),
+        "kd_ratio": round(max(0.0, float(kd_ratio)), 2)
+    }
