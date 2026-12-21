@@ -1,31 +1,36 @@
 import json
 import os
-from typing import Dict, Any
+from typing import Any, Dict
 
 DEFAULT_CONFIG = {
-    "resolution": "1920x1080",
-    "frame_rate_cap": 60,
-    "auto_save_interval": 300,
-    "debug_mode": False
+    "game_path": "C:\\Program Files\\Game",
+    "refresh_rate": 60,
+    "auto_clicker": True,
+    "log_level": "INFO"
 }
 
-def load_config(filepath: str = "config.json") -> Dict[str, Any]:
-    """Loads configuration from disk or returns defaults."""
-    if not os.path.exists(filepath):
-        return DEFAULT_CONFIG.copy()
+class ConfigLoader:
+    """Handles loading and merging of application settings."""
+    def __init__(self, config_path: str = "config.json"):
+        self.path = config_path
+        self.data = DEFAULT_CONFIG.copy()
 
-    try:
-        with open(filepath, "r") as f:
-            user_config = json.load(f)
-        
-        # Merge user config with defaults
-        config = DEFAULT_CONFIG.copy()
-        config.update(user_config)
-        return config
-    except (json.JSONDecodeError, IOError):
-        return DEFAULT_CONFIG.copy()
+    def load(self) -> Dict[str, Any]:
+        """Reads json file and merges with defaults."""
+        if os.path.exists(self.path):
+            try:
+                with open(self.path, "r") as f:
+                    user_config = json.load(f)
+                    self.data.update(user_config)
+            except (json.JSONDecodeError, IOError):
+                # Fallback to defaults if file is corrupt
+                pass
+        return self.data
 
-def save_config(config: Dict[str, Any], filepath: str = "config.json") -> None:
-    """Persists current configuration state to disk."""
-    with open(filepath, "w") as f:
-        json.dump(config, f, indent=4)
+    def save(self, config: Dict[str, Any]) -> None:
+        """Persists configuration data to file."""
+        with open(self.path, "w") as f:
+            json.dump(config, f, indent=4)
+
+# Singleton instance for quick access
+settings = ConfigLoader().load()
