@@ -1,45 +1,45 @@
-import re
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Optional
 
-class GamingDataValidator:
-    """Validates incoming gaming telemetry and configuration payloads."""
+def validate_inventory_capacity(inventory: Dict[str, Any], items_to_add: List[str]) -> bool:
+    """
+    Checks if the player inventory has sufficient slots for incoming items.
     
-    SUPPORTED_REGIONS = {"na-east", "na-west", "eu-central", "asia-east", "sa-east"}
-    HANDLE_PATTERN = re.compile(r"^[a-zA-Z0-9_]{3,16}#[0-9]{4,5}$")
+    Args:
+        inventory: Dictionary containing current capacity and item list.
+        items_to_add: List of items to be placed in inventory.
+    """
+    max_slots = inventory.get("capacity", 20)
+    current_items = inventory.get("items", [])
+    
+    occupied_slots = len(current_items)
+    incoming_count = len(items_to_add)
+    
+    return (occupied_slots + incoming_count) <= max_slots
 
-    @staticmethod
-    def validate_player_tag(tag: str) -> bool:
-        """Check if player handle matches standard gaming tag format."""
-        return bool(GamingDataValidator.HANDLE_PATTERN.match(tag))
+def filter_items_by_rarity(items: List[Dict[str, Any]], min_rarity_level: int) -> List[Dict[str, Any]]:
+    """
+    Filters a collection of game items based on a minimum rarity threshold.
+    """
+    return [item for item in items if item.get("rarity_score", 0) >= min_rarity_level]
 
-    @classmethod
-    def validate_telemetry(cls, payload: Dict[str, Any]) -> Optional[str]:
-        """Validate telemetry structure and values, returning error message if invalid."""
-        if not isinstance(payload, dict):
-            return "Payload must be a dictionary"
+def calculate_gear_score(equipped_gear: Dict[str, Any]) -> float:
+    """
+    Calculates the total gear score based on levels and quality multipliers.
+    """
+    total_score = 0.0
+    for slot, item_data in equipped_gear.items():
+        if item_data:
+            base_lv = item_data.get("level", 1)
+            multiplier = item_data.get("quality_modifier", 1.0)
+            total_score += base_lv * multiplier
             
-        player_id = payload.get("player_id")
-        if not player_id or not isinstance(player_id, int):
-            return "Invalid or missing player_id"
-            
-        region = payload.get("region")
-        if region not in cls.SUPPORTED_REGIONS:
-            return f"Unsupported region: {region}"
-            
-        ping_ms = payload.get("ping_ms")
-        if ping_ms is None or not (0 <= ping_ms <= 1000):
-            return "Ping must be between 0 and 1000 ms"
-            
-        fps = payload.get("fps")
-        if fps is not None and not (15 <= fps <= 360):
-            return "FPS value out of realistic range"
-            
-        return None
+    return round(total_score, 2)
 
-    @staticmethod
-    def sanitize_chat_message(message: str, max_length: int = 256) -> str:
-        """Trim and clean chat messages for automation input."""
-        if not isinstance(message, str):
-            return ""
-        cleaned = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", message)
-        return cleaned.strip()[:max_length]
+def has_sufficient_resources(player_stats: Dict[str, int], requirements: Dict[str, int]) -> bool:
+    """
+    Validates if player meets all resource requirements for a game action.
+    """
+    for resource, amount in requirements.items():
+        if player_stats.get(resource, 0) < amount:
+            return False
+    return True
