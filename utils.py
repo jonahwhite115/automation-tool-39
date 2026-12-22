@@ -1,31 +1,33 @@
-import time
-import functools
-import logging
+import json
+import os
+from typing import Dict, Any, Optional
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger('automation-tool-39')
+def load_game_state(file_path: str) -> Dict[str, Any]:
+    """Loads game state from a JSON file."""
+    if not os.path.exists(file_path):
+        return {}
+    
+    try:
+        with open(file_path, 'r') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, IOError):
+        return {}
 
-def retry_network_operation(max_retries=3, delay=2.0, backoff=2.0):
-    def decorator(func):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs):
-            current_delay = delay
-            for attempt in range(1, max_retries + 1):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError) as e:
-                    if attempt == max_retries:
-                        logger.error(f'Operation {func.__name__} failed after {max_retries} attempts.')
-                        raise e
-                    logger.warning(f'Attempt {attempt} failed for {func.__name__}: {e}. Retrying in {current_delay}s...')
-                    time.sleep(current_delay)
-                    current_delay *= backoff
-            return None
-        return wrapper
-    return decorator
+def save_game_state(data: Dict[str, Any], file_path: str) -> bool:
+    """Persists game state to a JSON file."""
+    try:
+        with open(file_path, 'w') as f:
+            json.dump(data, f, indent=4)
+        return True
+    except IOError:
+        return False
 
-@retry_network_operation(max_retries=3, delay=1.0)
-def fetch_game_server_status(endpoint_url):
-    import urllib.request
-    with urllib.request.urlopen(endpoint_url, timeout=5) as response:
-        return response.status == 200
+def sanitize_player_name(name: str) -> str:
+    """Removes non-alphanumeric characters for filenames."""
+    return "".join(char for char in name if char.isalnum())
+
+def format_session_duration(seconds: float) -> str:
+    """Converts raw seconds into readable timestamps."""
+    minutes, seconds = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours:02}:{minutes:02}:{seconds:02}"
