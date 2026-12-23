@@ -1,34 +1,25 @@
-import logging
+import re
 
-# Input validation for gaming automation actions
+class InputValidationError(Exception):
+    """Custom exception for game automation input failures."""
+    pass
 
-def validate_game_input(data: dict) -> bool:
-    """Checks if input data contains required gaming parameters."""
-    required_fields = ['action_id', 'intensity', 'duration']
+def validate_coordinates(x: int, y: int):
+    """Ensures screen coordinates are within valid bounds."""
+    if not (0 <= x <= 3840 and 0 <= y <= 2160):
+        raise InputValidationError(f"coordinates ({x}, {y}) out of screen bounds")
+
+def validate_action_sequence(sequence: str):
+    """Checks if input sequence string is valid format."""
+    if not re.match(r"^[WASD]+$", sequence):
+        raise InputValidationError(f"invalid command sequence: {sequence}")
+
+def sanitize_input(data: dict):
+    """Validates incoming automation payload dictionary."""
+    required_keys = {'x', 'y', 'action'}
+    if not all(key in data for key in required_keys):
+        raise InputValidationError("missing required input fields")
     
-    try:
-        for field in required_fields:
-            if field not in data:
-                logging.error(f"Missing field: {field}")
-                return False
-        
-        if not (0 <= data['intensity'] <= 100):
-            logging.error("Intensity must be between 0 and 100")
-            return False
-            
-        if not isinstance(data['duration'], (int, float)) or data['duration'] <= 0:
-            logging.error("Duration must be a positive number")
-            return False
-            
-        return True
-    except Exception as e:
-        logging.error(f"Validation failure: {e}")
-        return False
-
-def sanitize_input(data: dict) -> dict:
-    """Ensures input data conforms to expected types."""
-    return {
-        "action_id": str(data.get("action_id", "unknown")),
-        "intensity": int(data.get("intensity", 0)),
-        "duration": float(data.get("duration", 1.0))
-    }
+    validate_coordinates(data['x'], data['y'])
+    validate_action_sequence(data['action'])
+    return True
