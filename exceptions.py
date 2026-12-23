@@ -1,33 +1,29 @@
 class AutomationError(Exception):
-    """Base exception for the automation tool."""
+    """Base exception for automation-tool-39 gaming framework."""
     pass
 
-class GameProcessError(AutomationError):
-    """Raised when the game process is unreachable."""
+
+class PerformanceBottleneckError(AutomationError):
+    """Raised when frame rendering or input polling exceeds threshold."""
+    def __init__(self, message: str, elapsed_ms: float, limit_ms: float) -> None:
+        super().__init__(f"{message}: took {elapsed_ms:.2f}ms (limit: {limit_ms:.2f}ms)")
+        self.elapsed_ms = elapsed_ms
+        self.limit_ms = limit_ms
+
+
+class MemoryAllocationError(AutomationError):
+    """Raised when asset cache exceeds allocated RAM bounds."""
+    def __init__(self, resource: str, current_mb: float, max_mb: float) -> None:
+        super().__init__(f"Memory limit exceeded for {resource}: {current_mb:.1f}MB / {max_mb:.1f}MB")
+        self.current_mb = current_mb
+        self.max_mb = max_mb
+
+
+class ThreadSyncError(AutomationError):
+    """Raised during game loop desynchronization across threads."""
     pass
 
-class ConfigurationError(AutomationError):
-    """Raised when required config settings are missing."""
+
+class HookInjectionError(AutomationError):
+    """Raised when memory hook or input injector fails."""
     pass
-
-class InputInjectionError(AutomationError):
-    """Raised when keyboard or mouse input fails."""
-    pass
-
-def handle_automation_exception(e: Exception):
-    """Log and identify specific error types for recovery."""
-    if isinstance(e, GameProcessError):
-        print(f"Critical: Game process lost: {e}")
-    elif isinstance(e, ConfigurationError):
-        print(f"Warning: Invalid configuration provided: {e}")
-    elif isinstance(e, InputInjectionError):
-        print(f"Error: Failed to simulate inputs: {e}")
-    else:
-        print(f"Unexpected system error occurred: {e}")
-
-if __name__ == '__main__':
-    # Validation of exception types
-    try:
-        raise GameProcessError("Game client not found")
-    except AutomationError as err:
-        handle_automation_exception(err)
