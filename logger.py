@@ -1,44 +1,43 @@
 import logging
-import sys
-from datetime import datetime
+from logging.handlers import RotatingFileHandler
+import os
 
-# Configure gaming automation logging system
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s [%(levelname)s] (%(name)s) %(message)s',
-    handlers=[
-        logging.StreamHandler(sys.stdout)
-    ]
-)
+def setup_logger(name: str, log_file: str = "gaming_automation.log") -> logging.Logger:
+    """Configure and return a logger with rotation for gaming automation."""
+    logger = logging.getLogger(name)
+    logger.setLevel(logging.INFO)
+    
+    # Prevent duplicate handlers if setup is called multiple times
+    if logger.hasHandlers():
+        return logger
+        
+    log_dir = "logs"
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+        
+    file_path = os.path.join(log_dir, log_file)
+    
+    # Setup rotating file handler (5MB per file, max 3 backup files)
+    file_handler = RotatingFileHandler(
+        file_path, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    file_handler.setLevel(logging.INFO)
+    
+    # Setup console handler for real-time monitoring
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+    
+    # Define log format suitable for debugging gaming automation
+    formatter = logging.Formatter(
+        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    )
+    file_handler.setFormatter(formatter)
+    console_handler.setFormatter(formatter)
+    
+    logger.addHandler(file_handler)
+    logger.addHandler(console_handler)
+    
+    return logger
 
-class AutomationLogger:
-    def __init__(self, name: str):
-        self.logger = logging.getLogger(name)
-
-    def log_action(self, action: str, status: str, details: str = "") -> None:
-        try:
-            if not action or not status:
-                raise ValueError("Action and status cannot be empty")
-            
-            message = f"Action: {action} | Status: {status}"
-            if details:
-                message += f" | Details: {details}"
-            
-            if status.lower() == "failed":
-                self.logger.error(message)
-            elif status.lower() == "warning":
-                self.logger.warning(message)
-            else:
-                self.logger.info(message)
-                
-        except ValueError as e:
-            self.logger.error(f"Logging configuration error: {str()}")
-        except Exception as e:
-            self.logger.critical(f"Unexpected error in logging system: {str(e)}")
-
-    def log_exception(self, exc: Exception, context: str = "") -> None:
-        try:
-            err_msg = f"Exception occurred in {context}: {type(exc).__name__} - {str(exc)}"
-            self.logger.error(err_msg, exc_info=True)
-        except Exception as log_err:
-            print(f"Critical failure in exception logger: {log_err}", file=sys.stderr)
+# Global logger instance for gaming automation
+game_logger = setup_logger("automation-tool-39")
