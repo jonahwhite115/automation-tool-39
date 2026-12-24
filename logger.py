@@ -2,29 +2,33 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 
-def setup_logger(name: str, log_file: str = "automation.log") -> logging.Logger:
-    """Initializes a rotating file logger for gaming automation tasks."""
+def setup_logger(name='automation-tool-39', log_file='game_automation.log'):
+    """Configures a rotating file logger for automation tasks."""
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
 
-    # Prevent duplicate handlers if setup is called multiple times
+    # Prevent duplicate handlers if function is called multiple times
     if not logger.handlers:
-        # Format: 2023-10-27 10:00:00 - MODULE_NAME - LEVEL - MESSAGE
-        formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+        # Format: timestamp - name - level - message
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
 
-        # Rotate at 5MB, keep 3 historical log files
-        handler = RotatingFileHandler(
+        # Rotate at 5MB, keep 3 backup files
+        file_handler = RotatingFileHandler(
             log_file, 
-            maxBytes=5 * 1024 * 1024, 
+            maxBytes=5*1024*1024, 
             backupCount=3
         )
-        handler.setFormatter(formatter)
-        
-        # Output to console for real-time monitoring during sessions
-        console = logging.StreamHandler()
-        console.setFormatter(formatter)
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
 
-        logger.addHandler(handler)
-        logger.addHandler(console)
+        # Add console output for development visibility
+        console_handler = logging.StreamHandler()
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
     return logger
+
+# Instantiate default logger instance
+logger = setup_logger()
