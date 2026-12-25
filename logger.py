@@ -1,37 +1,33 @@
 import logging
-from logging.handlers import RotatingFileHandler
-import os
+import sys
+from typing import Optional
 
-def setup_game_logger(name="automation_tool_39", log_file="logs/gaming_bot.log", max_bytes=5*1024*1024, backup_count=3):
-    """Configures and returns a rotating file logger for gaming automation."""
-    os.makedirs(os.path.dirname(log_file), exist_ok=True)
-    
-    logger = logging.getLogger(name)
-    logger.setLevel(logging.INFO)
-    
-    if logger.hasHandlers():
-        return logger
+class GameLogger:
+    """Custom logger implementation for automation-tool-39 game monitoring."""
+
+    def __init__(self, name: str, level: int = logging.INFO) -> None:
+        self.logger: logging.Logger = logging.getLogger(name)
+        self.logger.setLevel(level)
         
-    formatter = logging.Formatter(
-        fmt="%(asctime)s [%(levelname)s] [%(name)s]: %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
-    )
-    
-    file_handler = RotatingFileHandler(
-        log_file, 
-        maxBytes=max_bytes, 
-        backupCount=backup_count
-    )
-    file_handler.setFormatter(formatter)
-    file_handler.setLevel(logging.INFO)
-    
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    console_handler.setLevel(logging.INFO)
-    
-    logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
-    
-    return logger
+        handler: logging.StreamHandler = logging.StreamHandler(sys.stdout)
+        formatter: logging.Formatter = logging.Formatter(
+            "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        )
+        handler.setFormatter(formatter)
+        self.logger.addHandler(handler)
 
-logger = setup_game_logger()
+    def info(self, message: str) -> None:
+        """Log an informational message."""
+        self.logger.info(message)
+
+    def error(self, message: str, exc_info: Optional[bool] = False) -> None:
+        """Log an error message with optional traceback."""
+        self.logger.error(message, exc_info=exc_info)
+
+    def debug(self, message: str) -> None:
+        """Log a debug message for development purposes."""
+        self.logger.debug(message)
+
+def get_logger(name: str = "automation-tool") -> GameLogger:
+    """Factory function to retrieve a configured logger instance."""
+    return GameLogger(name)
