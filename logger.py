@@ -2,42 +2,36 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 
-def setup_logger(name: str, log_file: str = "gaming_automation.log") -> logging.Logger:
-    """Configure and return a logger with rotation for gaming automation."""
+def setup_game_logger(name="automation_tool_39", log_file="logs/gaming_bot.log", max_bytes=5*1024*1024, backup_count=3):
+    """Configures and returns a rotating file logger for gaming automation."""
+    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+    
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
     
-    # Prevent duplicate handlers if setup is called multiple times
     if logger.hasHandlers():
         return logger
         
-    log_dir = "logs"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-        
-    file_path = os.path.join(log_dir, log_file)
-    
-    # Setup rotating file handler (5MB per file, max 3 backup files)
-    file_handler = RotatingFileHandler(
-        file_path, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
-    )
-    file_handler.setLevel(logging.INFO)
-    
-    # Setup console handler for real-time monitoring
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    
-    # Define log format suitable for debugging gaming automation
     formatter = logging.Formatter(
-        "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+        fmt="%(asctime)s [%(levelname)s] [%(name)s]: %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S"
+    )
+    
+    file_handler = RotatingFileHandler(
+        log_file, 
+        maxBytes=max_bytes, 
+        backupCount=backup_count
     )
     file_handler.setFormatter(formatter)
+    file_handler.setLevel(logging.INFO)
+    
+    console_handler = logging.StreamHandler()
     console_handler.setFormatter(formatter)
+    console_handler.setLevel(logging.INFO)
     
     logger.addHandler(file_handler)
     logger.addHandler(console_handler)
     
     return logger
 
-# Global logger instance for gaming automation
-game_logger = setup_logger("automation-tool-39")
+logger = setup_game_logger()
