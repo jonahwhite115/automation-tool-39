@@ -1,30 +1,51 @@
-import time
-import random
-import logging
+from typing import Dict, List, Optional, Any
 
-# Gaming automation utility functions
+class GameDataProcessor:
+    """Processes raw telemetry and game state data for automation-tool-39."""
 
-def click_at_coordinates(x: int, y: int, delay: float = 0.1):
-    """Simulates a mouse click with randomized jitter."""
-    jitter_x = x + random.randint(-2, 2)
-    jitter_y = y + random.randint(-2, 2)
-    logging.info(f"Clicking at {jitter_x}, {jitter_y}")
-    time.sleep(delay)
+    def __init__(self, default_timeout: int = 30) -> None:
+        """Initialize the processor with timeout settings."""
+        self.default_timeout: int = default_timeout
+        self.active_sessions: Dict[str, Dict[str, Any]] = {}
 
-def wait_for_element(check_func, timeout: int = 10, interval: float = 0.5):
-    """Polls a condition until true or timeout reached."""
-    start_time = time.time()
-    while time.time() - start_time < timeout:
-        if check_func():
-            return True
-        time.sleep(interval)
-    return False
+    def parse_payload(self, raw_data: bytes) -> Optional[Dict[str, Any]]:
+        """Parse incoming raw game telemetry bytes into structured dictionaries."""
+        if not raw_data:
+            return None
+        
+        try:
+            decoded_string = raw_data.decode('utf-8')
+            parsed_records: Dict[str, Any] = {
+                "length": len(decoded_string),
+                "content": decoded_string.strip(),
+                "status": "parsed"
+            }
+            return parsed_records
+        except UnicodeDecodeError:
+            return None
 
-def calculate_cooldown_remaining(last_used: float, duration: float) -> float:
-    """Calculates time remaining for ability cooldowns."""
-    elapsed = time.time() - last_used
-    return max(0.0, duration - elapsed)
+    def filter_events(self, events: List[Dict[str, Any]], threshold: float) -> List[Dict[str, Any]]:
+        """Filter gaming event streams based on a performance threshold."""
+        filtered_list: List[Dict[str, Any]] = []
+        
+        for event in events:
+            score = event.get("score", 0.0)
+            if score >= threshold:
+                filtered_list.append(event)
+                
+        return filtered_list
 
-def sanitize_input_sequence(sequence: list):
-    """Ensures input sequence contains valid coordinate tuples."""
-    return [item for item in sequence if isinstance(item, tuple) and len(item) == 2]
+    def aggregate_metrics(self, session_id: str, metrics: List[float]) -> float:
+        """Calculate average metric value for an active gaming session."""
+        if not metrics:
+            return 0.0
+            
+        total = sum(metrics)
+        average = total / len(metrics)
+        
+        self.active_sessions[session_id] = {
+            "last_average": average,
+            "sample_count": len(metrics)
+        }
+        
+        return average
