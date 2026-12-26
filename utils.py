@@ -1,33 +1,39 @@
-import json
-import os
-from typing import Dict, Any, Optional
+import time
+import functools
+import logging
 
-def load_game_state(file_path: str) -> Dict[str, Any]:
-    """Loads game state from a JSON file."""
-    if not os.path.exists(file_path):
-        return {}
-    
-    try:
-        with open(file_path, 'r') as f:
-            return json.load(f)
-    except (json.JSONDecodeError, IOError):
-        return {}
+logger = logging.getLogger("automation-tool-39")
 
-def save_game_state(data: Dict[str, Any], file_path: str) -> bool:
-    """Persists game state to a JSON file."""
-    try:
-        with open(file_path, 'w') as f:
-            json.dump(data, f, indent=4)
-        return True
-    except IOError:
-        return False
+def retry_network_operation(max_retries=3, delay=2, backoff=2):
+    """Decorator to retry network operations with exponential backoff."""
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            current_delay = delay
+            for attempt in range(1, max_retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except (ConnectionError, TimeoutError) as e:
+                    if attempt == max_retries:
+                        logger.error(f"Operation {func.__name__} failed after {max_retries} attempts: {e}")
+                        raise
+                    
+                    logger.warning(f"Attempt {attempt} failed for {func.__name__}: {e}. Retrying in {current_delay}s...")
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return None
+        return wrapper
+    return decorator
 
-def sanitize_player_name(name: str) -> str:
-    """Removes non-alphanumeric characters for filenames."""
-    return "".join(char for char in name if char.isalnum())
+class RateLimiter:
+    """Simple rate limiter for gaming API requests."""
+    def __init__(self, calls_per_second=5):
+        self.interval = 1.0 / calls_per_second
+        self.last_call = 0.0
 
-def format_session_duration(seconds: float) -> str:
-    """Converts raw seconds into readable timestamps."""
-    minutes, seconds = divmod(int(seconds), 60)
-    hours, minutes = divmod(minutes, 60)
-    return f"{hours:02}:{minutes:02}:{seconds:02}"
+    def wait(self):
+        now = time.time()
+        elapsed = now - self.last_call
+        if elapsed < self.interval:
+            time.sleep(self.interval - elapsed)
+        self.last_call = time.time()
