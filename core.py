@@ -1,55 +1,38 @@
+import functools
 import time
-from typing import Dict, List, Optional, Any
+import logging
 
-class AutomationCore:
-    """Manages the main execution cycle for the gaming automation engine."""
+# Configure logger for performance metrics
+logger = logging.getLogger('automation-tool-39')
 
-    def __init__(self, settings: Dict[str, Any]) -> None:
-        """Initializes the core engine with specific user configuration."""
-        self.settings: Dict[str, Any] = settings
-        self.running: bool = False
-        self.task_history: List[str] = []
+def cache_game_state(max_size=128):
+    """LRU cache wrapper to minimize redundant game state calculations."""
+    return functools.lru_cache(maxsize=max_size)
 
-    def initialize_session(self) -> bool:
-        """Prepares the automation environment and verifies system state."""
-        # Simulated environment check
-        if self.settings.get("target_process"):
-            self.running = True
-            return True
-        return False
+class PerformanceTracker:
+    """Utility to measure execution latency in core gaming loops."""
+    @staticmethod
+    def profile_operation(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            start_time = time.perf_counter()
+            result = func(*args, **kwargs)
+            duration = time.perf_counter() - start_time
+            if duration > 0.016:  # Log if exceeding 60fps frame budget
+                logger.warning(f'Slow operation {func.__name__} took {duration:.4f}s')
+            return result
+        return wrapper
 
-    def determine_action(self, state_data: Dict[str, Any]) -> Optional[str]:
-        """Analyzes game state data to choose the next logical operation."""
-        hp_percent = state_data.get("health", 100)
-        is_in_combat = state_data.get("in_combat", False)
+@cache_game_state(max_size=256)
+def calculate_collision_bounds(entity_id: int, scale: float):
+    """High-frequency geometric calculation optimized via memoization."""
+    # Simulation of complex spatial math
+    base_size = 10.0
+    return base_size * scale * (entity_id % 5)
 
-        if hp_percent < 30:
-            return "use_healing_potion"
-        
-        if is_in_combat:
-            return "execute_attack_sequence"
-
-        return None
-
-    def execute_cycle(self, duration_seconds: int) -> int:
-        """Runs the automation loop for a fixed period of time."""
-        actions_performed = 0
-        start_time = time.time()
-
-        while self.running and (time.time() - start_time < duration_seconds):
-            # Mock state retrieval
-            current_state = {"health": 45, "in_combat": True}
-            
-            action = self.determine_action(current_state)
-            if action:
-                self.task_history.append(action)
-                actions_performed += 1
-            
-            time.sleep(0.5)
-
-        return actions_performed
-
-    def shutdown(self) -> None:
-        """Cleans up resources and halts all automated background tasks."""
-        self.running = False
-        self.task_history.clear()
+def process_game_frame(entities):
+    """Core loop entry point with instrumentation."""
+    for entity in entities:
+        bounds = calculate_collision_bounds(entity['id'], entity['scale'])
+        entity['bounds'] = bounds
+    return entities
