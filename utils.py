@@ -1,31 +1,35 @@
 import time
 import functools
 import logging
-from typing import Callable, Any
 
-logger = logging.getLogger("automation-tool-39")
+# Configure logging for automation-tool-39
+logger = logging.getLogger(__name__)
 
-def retry_network_operation(max_retries: int = 3, delay: float = 1.5, backoff: float = 2.0) -> Callable:
-    """Decorator implementing exponential backoff retry logic for network calls."""
-    def decorator(func: Callable) -> Callable:
+def retry_on_failure(max_retries=3, delay=2):
+    """Decorator for retrying network operations with exponential backoff."""
+    def decorator(func):
         @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            current_delay = delay
-            for attempt in range(1, max_retries + 1):
+        def wrapper(*args, **kwargs):
+            attempts = 0
+            while attempts < max_retries:
                 try:
                     return func(*args, **kwargs)
                 except (ConnectionError, TimeoutError) as e:
-                    if attempt == max_retries:
-                        logger.error(f"Operation {func.__name__} failed after {max_retries} attempts: {e}")
+                    attempts += 1
+                    if attempts == max_retries:
+                        logger.error(f"Final attempt {attempts} failed: {e}")
                         raise
                     
-                    logger.warning(f"Attempt {attempt} for {func.__name__} failed: {e}. Retrying in {current_delay:.1f}s...")
-                    time.sleep(current_delay)
-                    current_delay *= backoff
+                    sleep_time = delay * (2 ** (attempts - 1))
+                    logger.warning(f"Attempt {attempts} failed. Retrying in {sleep_time}s...")
+                    time.sleep(sleep_time)
             return None
         return wrapper
     return decorator
 
-def is_valid_endpoint(url: str) -> bool:
-    """Basic validation check for gaming server endpoints."""
-    return bool(url and (url.startswith("http://") or url.startswith("https://")))
+@retry_on_failure(max_retries=3, delay=1)
+def fetch_game_data(endpoint):
+    """Example network call for gaming data updates."""
+    # Placeholder for actual network logic
+    logger.info(f"Requesting data from {endpoint}")
+    return {"status": "success", "data": {}}
