@@ -1,29 +1,25 @@
-from typing import Final, Dict, List
+# Gaming automation tool constants and default configurations
 
-# Configuration constants for gaming automation tool
+DEFAULT_TIMEOUT = 30
+MAX_RETRIES = 3
+POLL_INTERVAL = 1.5
 
-DEFAULT_POLLING_RATE: Final[float] = 0.5
-MAX_RETRIES: Final[int] = 3
-TIMEOUT_SECONDS: Final[int] = 30
+# Game window detection parameters
+DEFAULT_WINDOW_TITLE = "Game Client"
+CONFIDENCE_THRESHOLD = 0.85
 
-GAME_PROCESS_NAMES: Final[List[str]] = [
-    "game.exe",
-    "launcher.exe",
-    "overlay.exe"
-]
+# Supported automation action types
+ACTION_CLICK = "click"
+ACTION_KEY_PRESS = "key_press"
+ACTION_WAIT = "wait"
+ACTION_DRAG = "drag"
 
-INPUT_MAPPING: Final[Dict[str, int]] = {
-    "ACTION_JUMP": 32,      # Space key
-    "ACTION_FIRE": 1,       # Left mouse button
-    "ACTION_RELOAD": 82,    # R key
-    "ACTION_INTERACT": 69   # E key
-}
+# Error codes specific to automation execution
+ERR_WINDOW_NOT_FOUND = 1001
+ERR_ELEMENT_MISSING = 1002
+ERR_TIMEOUT_REACHED = 1003
 
-SCREEN_RESOLUTION: Final[Dict[str, int]] = {
-    "width": 1920,
-    "height": 1080
-}
-
-def get_version() -> str:
-    """Return the current version of the automation tool."""
-    return "1.2.0"
+# Default screen regions for HUD parsing
+REGION_MINIMAP = (0, 0, 200, 200)
+REGION_INVENTORY = (800, 500, 1100, 800)
+REGION_CHAT = (0, 700, 400, 900)
