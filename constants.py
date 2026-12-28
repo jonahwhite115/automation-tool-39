@@ -1,33 +1,29 @@
-import os
+from typing import Final, Dict, List
 
-# Configuration paths for gaming automation
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-LOG_DIR = os.path.join(BASE_DIR, 'logs')
-CONFIG_FILE = os.path.join(BASE_DIR, 'settings.json')
+# Configuration constants for gaming automation tool
 
-# Gaming automation constants
-DEFAULT_POLLING_INTERVAL = 0.5
-MAX_RETRY_ATTEMPTS = 3
-TIMEOUT_SECONDS = 30
+DEFAULT_POLLING_RATE: Final[float] = 0.5
+MAX_RETRIES: Final[int] = 3
+TIMEOUT_SECONDS: Final[int] = 30
 
-# Coordinate mapping for interface elements
-SCREEN_RESOLUTION = (1920, 1080)
-UI_ELEMENTS = {
-    'start_button': (100, 200),
-    'menu_panel': (500, 500),
-    'exit_btn': (1800, 50)
+GAME_PROCESS_NAMES: Final[List[str]] = [
+    "game.exe",
+    "launcher.exe",
+    "overlay.exe"
+]
+
+INPUT_MAPPING: Final[Dict[str, int]] = {
+    "ACTION_JUMP": 32,      # Space key
+    "ACTION_FIRE": 1,       # Left mouse button
+    "ACTION_RELOAD": 82,    # R key
+    "ACTION_INTERACT": 69   # E key
 }
 
-# Performance tuning values
-FRAME_SKIP_COUNT = 2
-IMAGE_MATCH_THRESHOLD = 0.85
+SCREEN_RESOLUTION: Final[Dict[str, int]] = {
+    "width": 1920,
+    "height": 1080
+}
 
-# Status codes for internal communication
-STATUS_IDLE = 0
-STATUS_RUNNING = 1
-STATUS_ERROR = 2
-STATUS_PAUSED = 3
-
-def get_config_path(filename: str) -> str:
-    """Return absolute path for a given configuration file."""
-    return os.path.join(BASE_DIR, 'configs', filename)
+def get_version() -> str:
+    """Return the current version of the automation tool."""
+    return "1.2.0"
