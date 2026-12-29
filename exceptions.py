@@ -1,35 +1,27 @@
-import time
-import functools
-import logging
-from typing import Callable, Any
+from typing import Optional
 
-logger = logging.getLogger('automation-tool-39')
+class AutomationError(Exception):
+    """Base exception for all automation-tool-39 errors."""
+    def __init__(self, message: str, code: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.code = code
 
-class NetworkError(Exception):
-    """Custom exception for gaming network operations."""
+class GameProcessError(AutomationError):
+    """Raised when the target game process is unreachable."""
     pass
 
-def retry_operation(max_attempts: int = 3, delay: float = 1.0):
-    """Decorator for retrying network operations with exponential backoff."""
-    def decorator(func: Callable):
-        @functools.wraps(func)
-        def wrapper(*args, **kwargs) -> Any:
-            last_exception = None
-            current_delay = delay
-            
-            for attempt in range(1, max_attempts + 1):
-                try:
-                    return func(*args, **kwargs)
-                except (ConnectionError, TimeoutError, NetworkError) as e:
-                    last_exception = e
-                    logger.warning(f"Attempt {attempt} failed: {e}. Retrying in {current_delay}s...")
-                    
-                    if attempt < max_attempts:
-                        time.sleep(current_delay)
-                        current_delay *= 2
-                    else:
-                        logger.error("Max retries reached.")
-            
-            raise last_exception
-        return wrapper
-    return decorator
+class MemoryAccessError(AutomationError):
+    """Raised when reading or writing game memory fails."""
+    pass
+
+class ConfigurationError(AutomationError):
+    """Raised when the tool configuration is invalid."""
+    pass
+
+class BotLogicError(AutomationError):
+    """Raised when the automation logic encounters an unexpected state."""
+    pass
+
+class APIConnectionError(AutomationError):
+    """Raised when external API communication fails."""
+    pass
