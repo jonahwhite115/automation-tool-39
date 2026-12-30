@@ -1,47 +1,40 @@
-# Automation-Tool-39
+# automation-tool-39
 
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+A high-performance Python-based automation suite designed to streamline repetitive tasks in competitive PC gaming. It utilizes low-level input injection and image recognition to ensure consistent execution of game macros and UI workflows.
 
-Automation-Tool-39 is a high-performance Python framework designed to streamline resource gathering and inventory management in modern MMORPGs. It leverages low-level input simulation and computer vision to execute complex grinding cycles without requiring direct memory access or API hooks.
+## Features
 
-## Key Features
-
-*   **OpenCV Pattern Matching:** Accurately identifies UI elements, loot nodes, and enemy health bars using real-time screen analysis with adjustable confidence thresholds.
-*   **Adaptive Pathfinding:** Utilizes a customizable waypoint system that incorporates randomized movement offsets and variable delays to mimic human input patterns.
-*   **Multi-Client Management:** Includes a built-in socket server to synchronize actions across multiple game instances, allowing for coordinated group activities or shared trade tasks.
-*   **Non-Invasive Input:** Emulates keyboard and mouse signals at the driver level to ensure compatibility with games that employ basic anti-cheat polling.
+*   **Pixel-Perfect Detection:** Uses OpenCV-based template matching to trigger actions based on real-time screen states.
+*   **Humanized Input Emulation:** Implements randomized jitter and latency profiles for keyboard/mouse emulation to bypass basic detection heuristics.
+*   **Event-Driven Macros:** Supports complex key sequences triggered by game-specific sounds or visual indicators.
+*   **Low-Overhead Engine:** Written with optimized Python loops and multi-threading to maintain a sub-5ms input response time.
 
 ## Installation
 
-Ensure you have Python 3.9+ installed on your system. It is recommended to use a virtual environment.
+Ensure you have Python 3.9+ installed. Clone the repository and install the required dependencies:
 
 ```bash
 git clone https://github.com/Developer/automation-tool-39.git
 cd automation-tool-39
-python -m venv venv
-source venv/bin/activate  # On Windows use `venv\Scripts\activate`
 pip install -r requirements.txt
 ```
 
-## Quick Start
+*Note: You may need to run your terminal as Administrator to allow the tool to interface with game processes.*
 
-The following example demonstrates how to initialize the controller and start a basic resource-checking loop:
+## Usage
 
-```python
-from core.controller import GameBot
+Define your target patterns in the `assets/` folder and configure your automation sequence in `config.yaml`. To launch the engine, run:
 
-# Initialize the engine for a specific game window
-bot = GameBot(target_window="Aetheria Online")
-
-# Execute a gathering sequence
-if bot.locate_ui_element("inventory_full_icon"):
-    bot.teleport_to_base()
-    bot.deposit_items()
-else:
-    bot.navigate_to_waypoint("iron_mine_alpha")
-    bot.interact_with_node("ore_vein")
+```bash
+python main.py --config config.yaml --mode active
 ```
 
-## License
+The script will begin scanning the active window for specified UI elements. Press `Ctrl+C` in the terminal to terminate the process and release mouse control immediately.
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+## Disclaimer
+This tool is for educational and personal automation purposes only. Always check the Terms of Service of your specific game to ensure compliance with third-party software policies.
+
+## License
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+Distributed under the MIT License. See `LICENSE` for more information.
