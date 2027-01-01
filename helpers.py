@@ -1,36 +1,31 @@
-def validate_input_payload(data):
-    """
-    ensures incoming gaming commands follow expected schema.
-    returns boolean status and clean payload if valid.
-    """
-    required_keys = {'command', 'timestamp', 'user_id'}
-    
-    if not isinstance(data, dict):
-        return False, "invalid payload structure"
-        
-    if not required_keys.issubset(data.keys()):
-        missing = required_keys - data.keys()
-        return False, f"missing required keys: {missing}"
-        
-    if not isinstance(data.get('user_id'), int):
-        return False, "user_id must be an integer"
-        
-    return True, data
+import time
+import functools
+import logging
+from typing import Callable, Any
 
-def sanitize_gaming_command(cmd):
-    """
-    sanitizes string commands to prevent injection or errors.
-    """
-    if not isinstance(cmd, str):
-        return ""
-    return cmd.strip().lower()
+logger = logging.getLogger(__name__)
 
-def process_safe_input(raw_data):
-    """
-    wrapper to validate and sanitize in main loops.
-    """
-    is_valid, result = validate_input_payload(raw_data)
-    if is_valid:
-        result['command'] = sanitize_gaming_command(result['command'])
-        return result
-    return None
+def with_retry(retries: int = 3, delay: float = 1.0, backoff: float = 2.0):
+    """Decorator for retrying network operations on failure."""
+    def decorator(func: Callable):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> Any:
+            current_delay = delay
+            for attempt in range(1, retries + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    if attempt == retries:
+                        logger.error(f"Failed after {retries} attempts: {e}")
+                        raise
+                    
+                    logger.warning(f"Attempt {attempt} failed, retrying in {current_delay}s...")
+                    time.sleep(current_delay)
+                    current_delay *= backoff
+            return None
+        return wrapper
+    return decorator
+
+def validate_response(data: Any) -> bool:
+    """Basic validation for game server responses."""
+    return data is not None and isinstance(data, dict) and "status" in data
