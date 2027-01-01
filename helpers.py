@@ -1,42 +1,36 @@
-import time
-import random
-import logging
-from functools import wraps
-
-logger = logging.getLogger('automation.helpers')
-
-def with_retry(max_attempts=3, base_delay=1.0, backoff_factor=2.0, exceptions=(Exception,)):
+def validate_input_payload(data):
     """
-    decorator providing exponential backoff for game server communication.
-    handles intermittent connection drops common in online gaming tools.
+    ensures incoming gaming commands follow expected schema.
+    returns boolean status and clean payload if valid.
     """
-    def decorator(func):
-        @wraps(func)
-        def wrapper(*args, **kwargs):
-            attempts = 0
-            current_delay = base_delay
+    required_keys = {'command', 'timestamp', 'user_id'}
+    
+    if not isinstance(data, dict):
+        return False, "invalid payload structure"
+        
+    if not required_keys.issubset(data.keys()):
+        missing = required_keys - data.keys()
+        return False, f"missing required keys: {missing}"
+        
+    if not isinstance(data.get('user_id'), int):
+        return False, "user_id must be an integer"
+        
+    return True, data
 
-            while attempts < max_attempts:
-                try:
-                    return func(*args, **kwargs)
-                except exceptions as e:
-                    attempts += 1
-                    if attempts >= max_attempts:
-                        logger.error(f'exhausted {max_attempts} retries for {func.__name__}: {e}')
-                        raise e
+def sanitize_gaming_command(cmd):
+    """
+    sanitizes string commands to prevent injection or errors.
+    """
+    if not isinstance(cmd, str):
+        return ""
+    return cmd.strip().lower()
 
-                    # apply exponential backoff with a small random jitter
-                    jitter = random.uniform(0, 0.2)
-                    sleep_time = current_delay + jitter
-
-                    logger.warning(
-                        f'retry {attempts}/{max_attempts} for {func.__name__} '
-                        f'after error: {e}. sleeping {sleep_time:.2f}s'
-                    )
-
-                    time.sleep(sleep_time)
-                    current_delay *= backoff_factor
-
-            return func(*args, **kwargs)
-        return wrapper
-    return decorator
+def process_safe_input(raw_data):
+    """
+    wrapper to validate and sanitize in main loops.
+    """
+    is_valid, result = validate_input_payload(raw_data)
+    if is_valid:
+        result['command'] = sanitize_gaming_command(result['command'])
+        return result
+    return None
